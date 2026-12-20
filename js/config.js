@@ -8,6 +8,6 @@
 const firebaseConfig = {
   apiKey: "AIzaSyBteWzttIiYMzrubjCg9tVK8RMtRr4wo8s",
   projectId: "habittracker-e6ecd",
-  appId: "",
-  recaptchaKey: "",
+  appId: "1:266082696862:web:265e46822d511a94e9858f",
+  recaptchaKey: "6Lccf0wuAAAAAHtcNStHyoCzFxyhVRHfriFez8qD",
 };
