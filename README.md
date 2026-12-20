@@ -6,6 +6,8 @@
 
 Tarefas, treinos, projetos, hábitos, comida e sono num lugar só, com uma IA que roda de graça no seu próprio aparelho. Com uma conta, o PC e o celular mostram a mesma coisa. Sem internet, continua funcionando. Em português e em inglês.
 
+> **Projeto feito com IA.** A ideia, as escolhas e os testes de uso são meus. O código foi escrito com o Claude, da Anthropic.
+
 ![As treze chamas do Habit, da Faísca ao Cosmos](docs/chamas.png)
 
 ![Tela Hoje, com o progresso do dia, o quadro de tarefas, água, comida e sono](docs/hoje.png)
@@ -40,7 +42,7 @@ No computador, é só abrir o mesmo endereço. No Chrome e no Edge, o ícone no 
 
 - **Hoje**: escreva "ler às 20h por 30 min" e a tarefa entra com horário e duração. Uma barra colorida mostra quanto do dia já foi feito.
 - **Limite do dia**: o Habit soma o esforço das tarefas e desconta aula, trabalho e noite mal dormida. Passou do limite, ele sugere outro dia. É a proteção contra burnout.
-- **Treinos**: fichas por dia da semana, com séries, carga e descanso cronometrado. Fotos, vídeos do aparelho e do YouTube tocam dentro do site. Dá para enviar a ficha pronta em foto, PDF ou texto, e ele preenche tudo.
+- **Treinos**: fichas por dia da semana, com séries, carga e descanso cronometrado. Fotos, vídeos do aparelho e do YouTube tocam dentro do site. Dá para enviar o plano da academia em PDF, foto ou texto: exercícios, fotos e links do YouTube vão para Treinos, refeições e água para Comida, e o objetivo para Corpo.
 - **Projetos**: diga o que quer fazer, sua experiência e quantas horas tem. O projeto vira etapas, com porcentagem e data prevista para terminar.
 - **Foguinhos**: treze chamas que mudam conforme os dias passam. Você decide o que conta.
 - **Largar um vício**: a chama muda a cada mês, e o botão "Estou quase cedendo" abre um apoio na hora da vontade, com cronômetro, os seus motivos e a IA.

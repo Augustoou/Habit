@@ -7,6 +7,7 @@ import { parseTask } from '../js/domain/schedule.js';
 import { parseCommand } from '../js/ai/commands.js';
 import { findFood, FOODS, parseMeal, searchFoods } from '../js/domain/foods.js';
 import { findExercise, parseWorkoutText } from '../js/domain/workouts.js';
+import { parsePlan } from '../js/domain/plan.js';
 import { projectType } from '../js/domain/projects.js';
 import { isCrisis, supportFor } from '../js/ai/support.js';
 import { num, readNumber } from '../js/ui.js';
@@ -84,4 +85,12 @@ test('inglês: exercícios, projetos e vícios', () => {
 test('inglês: frases de risco são reconhecidas', () => {
   for (const text of ['I want to die', 'i want to kill myself', "I don't want to live anymore", 'thinking about ending my life', 'quero morrer', 'I took too many pills']) ok(isCrisis(text), text);
   for (const text of ['I want to smoke', 'this is killing me lol', 'I want to live', 'I gave in']) ok(!isCrisis(text), text);
+});
+
+test('inglês: plano com treino, comida e metas', () => {
+  const { sheets, meals, goals } = parsePlan('Goal: gain muscle\nMonday: chest\nBench press 4x10 60kg rest 90s watch video https://youtu.be/aaaaaaaaaaa\n\nMeal plan\nBreakfast 7:30am: 2 eggs, 1 banana\nLunch 1pm\n150g white rice\n150 g grilled chicken\n\nWater: 3 liters per day\nDaily calories: 2,800 kcal\nProtein: 160 g');
+  equal(sheets[0].exercises[0].media[0].id, 'aaaaaaaaaaa');
+  equal([sheets[0].exercises[0].rest, sheets[0].exercises[0].note], [90, '']);
+  equal(meals.map((m) => [m.name, m.time, m.foods.map((f) => f.missing)]), [['Breakfast', '07:30', [false, false]], ['Lunch', '13:00', [false, false]]]);
+  equal(goals, { goal: 'ganhar', water: 3000, kcal: 2800, protein: 160 });
 });

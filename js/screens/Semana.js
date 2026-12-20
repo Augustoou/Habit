@@ -62,7 +62,7 @@ export default function Semana({ route }) {
 function Numbers({ week, current }) {
   const rows = [
     ['violeta', num(week.tasks), week.tasks === 1 ? tr('tarefa feita') : tr('tarefas feitas'), true],
-    ['vermelho', num(week.workouts), week.workouts === 1 ? tr('treino') : tr('treinos'), shown(tr('treinos'))],
+    ['vermelho', num(week.workouts), week.workouts === 1 ? tr('treino') : tr('treinos'), shown('treinos')],
     ['vermelho', num(week.volume), tr('kg levantados'), week.volume > 0],
     ['azul', duration(week.projectMinutes), tr('em projetos'), week.projectMinutes > 0],
     ['indigo', duration(week.sleep || 0), tr('de sono por noite'), week.sleep != null],

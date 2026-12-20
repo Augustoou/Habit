@@ -187,7 +187,7 @@ export async function settle(sent) {
 const DEFAULTS = {
   id: 'main', onboarded: false, name: '', birth: '', sex: '', height: null, weight: null,
   goal: 'ganhar', experience: 'iniciante', targetWeight: null, targets: {},
-  sleepGoal: 480, wake: '07:00', bed: '23:00', waterGoal: null, kcalGoal: null, proteinGoal: null,
+  sleepGoal: 480, wake: '07:00', bed: '23:00', waterGoal: null, kcalGoal: null, proteinGoal: null, mealPlan: [],
   fixedHours: [0, 0, 0, 0, 0, 0, 0], capacityHours: null, theme: 'claro', reminders: false, sound: true, cup: 300, areas: null, guide: true,
 };
 

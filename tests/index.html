@@ -21,7 +21,7 @@
 import { cases } from './harness.js';
 
 // A versão em inglês tem os próprios testes: o idioma é escolhido uma vez, quando a página abre.
-const suites = location.search === '?en' ? ['./english.test.js'] : ['./domain.test.js', './services.test.js', './ai.test.js'];
+const suites = location.search === '?en' ? ['./english.test.js'] : ['./domain.test.js', './services.test.js', './ai.test.js', './plan.test.js'];
 const list = document.getElementById('list');
 const failures = [];
 

@@ -13,6 +13,7 @@ import { BarChart } from '../components/Charts.js';
 import { Sheet } from '../components/Sheet.js';
 import { CaloriesBar, FoodForm, MACROS, MealList, MealSheet, mealsOn, WaterPanel, waterOn } from '../components/Care.js';
 import { NumberField, Stepper } from '../components/Form.js';
+import { MealPlanPanel } from '../components/MealPlan.js';
 
 const sum = (list, pick) => list.reduce((total, item) => total + (pick(item) || 0), 0);
 
@@ -38,6 +39,7 @@ export default function Comida({ route }) {
     return html`<li key=${key} data-c=${color}><div class="between"><b>${name}</b><span>${num(grams)} de ${num(goals[key])} g</span></div><${Bar} value=${(grams / goals[key]) * 100} label=${name} /></li>`;
   })}</ul>
     <//>
+    <${MealPlanPanel} date=${date} />
     <${Panel} plain=${true} title="Refeições">
       <${FoodForm} date=${date} now=${now} />
       ${meals.length ? html`<${MealList} date=${date} onOpen=${setOpen} />` : html`<p class="mute">Escreva o que comeu com a quantidade, do jeito que falaria.</p>`}

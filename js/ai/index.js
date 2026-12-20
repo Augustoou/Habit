@@ -10,12 +10,13 @@
 import { tr } from '../i18n.js';
 import { db, device, profile, saveDevice } from '../store.js';
 import { estimateLocal, totalHours } from '../domain/projects.js';
-import { parseWorkoutText } from '../domain/workouts.js';
+import { parsePlan } from '../domain/plan.js';
+import { plain } from '../domain/workouts.js';
 import { AiError } from './errors.js';
 import { coachReply, isAboutData } from './coach.js';
 import { CRISIS_TEXT, isCrisis, supportReply } from './support.js';
-import { cleanFoods, cleanSheets, cleanSteps, parseJson, splitSuggestions, withoutThinking } from './json.js';
-import { chatPrompt, FOOD_SCHEMA, foodPrompt, notePrompt, PROJECT_SCHEMA, projectPrompt, SHEET_SCHEMA, sheetPrompt, SMALL_CHAT, smallState, supportPrompt } from './prompts.js';
+import { cleanFoods, cleanPlan, cleanSheets, cleanSteps, parseJson, splitSuggestions, withoutThinking } from './json.js';
+import { chatPrompt, FOOD_SCHEMA, foodPrompt, notePrompt, PLAN_SCHEMA, planPrompt, PROJECT_SCHEMA, projectPrompt, SHEET_SCHEMA, sheetPrompt, SMALL_CHAT, smallState, supportPrompt } from './prompts.js';
 import { claudeAsk, CLAUDE_MODELS } from './claude.js';
 import { compatAsk, SERVICES } from './compat.js';
 import { LOCAL_MODELS, localAsk, prepareLocal } from './webllm.js';
@@ -48,7 +49,7 @@ export function aiInfo(settings = aiSettings()) {
 async function ask({ system, state, messages, files, schema, onText, signal, effort, maxTokens }) {
   const settings = aiSettings();
   const { mode } = aiInfo(settings);
-  if (mode === 'claude') return claudeAsk({ key: settings.keys.claude, model: settings.claudeModel, system, messages, files, schema, onText, signal, effort });
+  if (mode === 'claude') return claudeAsk({ key: settings.keys.claude, model: settings.claudeModel, system, messages, files, schema, onText, signal, effort, ...(maxTokens > 8000 && { maxTokens }) });
   if (mode === 'servico') return compatAsk({ config: serviceConfig(settings), system, messages, files, json: Boolean(schema), onText, signal });
   if (mode === 'aparelho') return localAsk({ model: settings.local, system, state, messages, schema, onText, signal, maxTokens });
   throw new AiError('basico', tr('Nenhuma IA ligada.'));
@@ -135,50 +136,86 @@ export async function planProject(project, { signal } = {}) {
   }
 }
 
-// ---------- fichas de treino ----------
+// ---------- plano da academia: treino, comida e metas ----------
 
-const countExercises = (sheets) => sheets.reduce((total, s) => total + s.exercises.length, 0);
+const count = { sheets: (p) => p.sheets.reduce((total, s) => total + s.exercises.length, 0), meals: (p) => p.meals.length, goals: (p) => Object.keys(p.goals).length };
+const isEmpty = (p) => !count.sheets(p) && !count.meals(p) && !count.goals(p);
 
-/** Lê uma ficha de texto, foto ou PDF. Devolve { sheets, note, text }. */
-export async function importSheet({ text, file, onStatus }) {
-  const info = aiInfo();
-  let warning = '';
-
-  // IA que enxerga recebe o arquivo original: entende tabela, letra de mão e foto torta melhor que o OCR.
-  if (file && info.big) {
-    try {
-      const part = await filePartFor(file, info.mode);
-      if (part) {
-        onStatus?.(tr`${info.name} está lendo a ficha`);
-        const answer = await ask({ system: sheetPrompt(), messages: [{ role: 'user', content: tr('Transcreva a ficha de treino deste arquivo.') }], files: [part], schema: SHEET_SCHEMA, effort: 'low' });
-        const sheets = cleanSheets(parseJson(answer.text));
-        if (sheets.length) return { sheets, note: tr`Lida por ${info.name}: ${describe(sheets)}.` };
-      }
-    } catch (error) { warning = tr`${error.message} Usei o leitor do próprio aparelho. `; }
-  }
-
-  let content = text;
-  if (file) content = await (await import('./documents.js')).fileText(file, onStatus);
-  const byRules = parseWorkoutText(content);
-
-  // Texto: as regras já acertam o formato comum das academias. A IA grande confere; a pequena só entra se nada foi achado.
-  if (info.mode !== 'basico' && (info.big || !byRules.length)) {
-    try {
-      onStatus?.(tr`${info.name} está organizando a ficha`);
-      const answer = await ask({ system: sheetPrompt(), messages: [{ role: 'user', content: content.slice(0, info.big ? 12000 : 2500) }], schema: SHEET_SCHEMA, effort: 'low', maxTokens: 1200 });
-      const sheets = cleanSheets(parseJson(answer.text));
-      if (countExercises(sheets) >= countExercises(byRules) && sheets.length) return { sheets, note: tr`${warning}Lida por ${info.name}: ${describe(sheets)}.`, text: content };
-    } catch (error) { warning ||= `${error.message} `; }
-  }
-  return { sheets: byRules, note: byRules.length ? tr`${warning}Encontrei ${describe(byRules)}.` : warning, text: content };
+/** Foto ou vídeo que as regras acharam na linha do exercício e o modelo deixou passar. */
+function withMedia(sheets, byRules) {
+  const found = byRules.flatMap((s) => s.exercises).filter((e) => e.media?.length);
+  return sheets.map((s) => ({ ...s, exercises: s.exercises.map((e) => (e.media.length ? e : { ...e, media: found.find((f) => plain(f.name) === plain(e.name))?.media || [] })) }));
 }
 
-const filePartFor = async (file, mode) => (await import('./documents.js')).filePart(file, { pdf: mode === 'claude' });
+/** Fica com a leitura do modelo, menos na parte em que as regras acharam mais. */
+const best = (ai, rules) => ({
+  sheets: count.sheets(ai) >= count.sheets(rules) ? withMedia(ai.sheets, rules.sheets) : rules.sheets,
+  meals: ai.meals.length ? ai.meals : rules.meals,
+  goals: { ...rules.goals, ...ai.goals },
+});
 
-function describe(sheets) {
-  const total = countExercises(sheets);
-  const exercises = `${total} ${total === 1 ? tr('exercício') : tr('exercícios')}`;
-  return sheets.length > 1 ? tr`${sheets.length} fichas com ${exercises}` : exercises;
+/**
+ * Lê o plano em texto, fotos ou PDFs. Devolve { sheets, meals, goals, photos, note, text }.
+ * `photos` são as imagens recortadas do PDF, que os exercícios citam por número.
+ */
+export async function importPlan({ text = '', files = [], onStatus }) {
+  const info = aiInfo();
+  const docs = files.length ? await import('./documents.js') : null;
+  const photos = [];
+  const read = new Map();
+  const open = async (file, options) => { read.set(file, await docs.fileText(file, onStatus, { photos, ...options })); };
+
+  // IA que enxerga recebe o arquivo original: entende tabela, letra de mão e foto torta melhor que o leitor do aparelho.
+  const parts = new Map();
+  for (const file of files) {
+    const part = info.big && await docs.filePart(file, { pdf: info.mode === 'claude' }).catch(() => null);
+    if (part) parts.set(file, part);
+    // Do PDF também sai o texto, porque o endereço dos vídeos não aparece na página desenhada.
+    if (!part) await open(file);
+    else if (part.type === 'application/pdf') await open(file, { scan: false }).catch(() => {});
+  }
+  const content = () => [text, ...read.values()].filter((t) => t?.trim()).join('\n');
+  let rules = parsePlan(content());
+  const done = (plan, note) => ({ ...plan, photos, note: note + describe(plan), text: content().replace(/\s*\[\[foto:\d+\]\]/g, '') });
+
+  let warning = '';
+  if (info.big) {
+    const askPlan = async (attached) => {
+      onStatus?.(tr`${info.name} está organizando o plano`);
+      const source = content();
+      const answer = await ask({
+        system: planPrompt(), files: attached, schema: PLAN_SCHEMA, effort: 'low', maxTokens: 20000,
+        messages: [{ role: 'user', content: source.trim() ? tr`Organize este plano. Texto extraído do arquivo:\n\n${source.slice(0, 30000)}` : tr('Organize o plano deste arquivo.') }],
+      });
+      const plan = best(cleanPlan(parseJson(answer.text), { source, photos: photos.length }), rules);
+      if (answer.cut || isEmpty(plan)) throw new AiError('outro', tr('A IA não conseguiu organizar o arquivo inteiro.'));
+      return done(plan, tr`Lido por ${info.name}: `);
+    };
+    try {
+      return await askPlan([...parts.values()]);
+    } catch (error) { warning = `${error.message} `; }
+    // Modelo que não enxerga imagem: o leitor do aparelho tira o texto e a IA tenta de novo só com ele.
+    if (parts.size) {
+      for (const file of parts.keys()) if (!read.get(file)?.trim()) await open(file);
+      rules = parsePlan(content());
+      try { return await askPlan(); } catch (error) { warning = `${error.message} `; }
+    }
+  } else if (info.mode === 'aparelho' && isEmpty(rules)) {
+    // O modelo pequeno só entra quando as regras não acharam nada, e só para o treino.
+    try {
+      onStatus?.(tr`${info.name} está organizando a ficha`);
+      const answer = await ask({ system: sheetPrompt(), messages: [{ role: 'user', content: content().slice(0, 2500) }], schema: SHEET_SCHEMA, effort: 'low', maxTokens: 1200 });
+      const sheets = cleanSheets(parseJson(answer.text));
+      if (sheets.length) return done({ sheets, meals: [], goals: {} }, tr`Lido por ${info.name}: `);
+    } catch (error) { warning = `${error.message} `; }
+  }
+  return isEmpty(rules) ? { ...done(rules, ''), note: warning } : done(rules, tr`${warning}Encontrei `);
+}
+
+function describe(plan) {
+  const said = (n, one, many) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+  const list = [...said(count.sheets(plan), tr('exercício'), tr('exercícios')), ...said(count.meals(plan), tr('refeição'), tr('refeições')), ...said(count.goals(plan), tr('meta'), tr('metas'))];
+  return `${list.length > 1 ? `${list.slice(0, -1).join(', ')}${tr(' e ')}${list.at(-1)}` : list[0] || ''}.`;
 }
 
 // ---------- comida ----------

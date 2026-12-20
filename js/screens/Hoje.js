@@ -82,7 +82,7 @@ function Guide({ onTask }) {
   const steps = [
     { key: 'hoje', color: 'violeta', icon: 'ok', title: tr('Marque a primeira tarefa'), done: d.tasks.length, act: onTask },
     { key: 'projetos', title: tr('Crie um projeto e veja quando termina'), done: d.projects.length, href: link('projetos', 'novo') },
-    { key: 'treinos', title: tr('Monte ou envie sua ficha'), done: d.workouts.length, href: link('treinos') },
+    { key: 'treinos', title: tr('Monte ou envie sua ficha'), done: d.workouts.length, href: link('treinos', 'importar') },
     { key: 'foguinhos', title: shown('habitos') ? tr('Acenda o primeiro foguinho') : tr('Comece a contar os dias sem o vício'), done: d.streaks.length, href: link('foguinhos', 'novo') },
     { key: 'comida', title: tr('Registre o que comeu ou bebeu'), done: d.meals.length + d.water.length, href: link('comida') },
     { key: 'sono', title: tr('Conte como dormiu'), done: d.sleep.length, href: link('sono') },

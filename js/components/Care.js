@@ -12,6 +12,7 @@ import { Icon } from './Icon.js';
 import { Panel } from './Panel.js';
 import { Bar, SegBar } from './Bars.js';
 import { Sheet } from './Sheet.js';
+import { MealPlanPanel } from './MealPlan.js';
 import { Chips, FileButton, NumberField, Segmented, Text } from './Form.js';
 
 const sum = (list, pick) => list.reduce((total, item) => total + (pick(item) || 0), 0);
@@ -126,6 +127,7 @@ export function FoodPanel({ date, goals, now, href }) {
   return html`<${Panel} color="verde" icon="comida" title="Comida" href=${href} note=${tr`${num(sum(meals, (m) => m.kcal))} de ${num(goals.kcal)} kcal`}>
     <${CaloriesBar} meals=${meals} goal=${goals.kcal} />
     ${meals.length > 0 && html`<div class="legend">${MACROS.map(([key, name, color]) => html`<span key=${key}><i class="dot" data-c=${color}></i>${name} ${num(sum(meals, (m) => m[key]))} g</span>`)}</div>`}
+    <${MealPlanPanel} date=${date} next=${true} />
     <${FoodForm} date=${date} now=${now} />
     <${MealList} date=${date} onOpen=${setOpen} />
     ${goals.estimated && html`<p class="small mute">A meta é uma média. Informe peso, altura e idade em <a href=${link('corpo')}>Corpo</a> para ter a sua.</p>`}

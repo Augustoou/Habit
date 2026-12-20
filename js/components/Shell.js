@@ -62,6 +62,7 @@ function AddSheet({ onClose }) {
     ['comida', null, tr`${cup} ml de água`, 'agua', 'ciano', () => drink(today(), cup)],
     ['sono', link('sono'), tr('Sono'), 'sono'],
     ['projetos', link('projetos', 'novo'), tr('Projeto'), 'projetos'],
+    ['treinos', link('treinos', 'importar'), tr('Enviar ficha'), 'subir'],
     ['treinos', link('treinos', 'nova'), tr('Ficha de treino'), 'treinos'],
     ['foguinhos', link('foguinhos', 'novo'), tr('Foguinho'), 'foguinhos'],
     ['corpo', link('corpo'), tr('Medidas do corpo'), 'corpo'],

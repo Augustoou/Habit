@@ -12,10 +12,11 @@ import { Page } from '../components/Shell.js';
 import { Empty, Panel, Tile } from '../components/Panel.js';
 import { Bar, SegBar } from '../components/Bars.js';
 import { Icon } from '../components/Icon.js';
-import { Gallery } from '../components/Media.js';
+import { Gallery, MediaMarks } from '../components/Media.js';
 import { LineChart } from '../components/Charts.js';
 import { Select } from '../components/Form.js';
-import { Dose, Editor, Importer } from './TreinoEditor.js';
+import { Dose, Editor } from './TreinoEditor.js';
+import { Importer } from './Importar.js';
 
 export default function Treinos({ route }) {
   if (route.id === 'nova') return html`<${Editor} key="nova" />`;
@@ -36,9 +37,9 @@ function List() {
   if (!list.length) {
     return html`<${Page} title="Treinos" icon=${icon}>
       <${Empty} icon="treinos" title="Monte a sua primeira ficha" action=${html`<div class="row">
-        <a class="btn" href=${link(tr('treinos'), 'importar')}>Enviar ficha</a>
-        <a class="btn line" href=${link(tr('treinos'), 'nova')}>Montar do zero</a>
-      </div>`}>Mande a ficha da academia em foto, PDF ou texto e o Habit monta os exercícios. Você também pode escrever do zero.<//>
+        <a class="btn" href=${link('treinos', 'importar')}><${Icon} name="subir" size=${20} />Enviar ficha</a>
+        <a class="btn line" href=${link('treinos', 'nova')}>Montar do zero</a>
+      </div>`}>Mande a ficha da academia em PDF, foto ou texto. O Habit monta os exercícios e, se tiver dieta e metas no arquivo, guarda também.<//>
     <//>`;
   }
 
@@ -48,8 +49,8 @@ function List() {
   const loose = list.filter((w) => !w.days?.length);
 
   return html`<${Page} title="Treinos" icon=${icon} side=${html`<${History} list=${list} />`} actions=${html`
-    <a class="btn line" href=${link(tr('treinos'), 'importar')}>Enviar ficha</a>
-    <a class="btn" href=${link(tr('treinos'), 'nova')}><${Icon} name="novo" size=${20} />Nova ficha</a>`}>
+    <a class="btn line" href=${link('treinos', 'importar')}>Enviar ficha</a>
+    <a class="btn" href=${link('treinos', 'nova')}><${Icon} name="novo" size=${20} />Nova ficha</a>`}>
     <${Today} list=${list} />
     <section class="section">
       <h2 class="h2">Sua semana</h2>
@@ -59,13 +60,13 @@ function List() {
         <span class="week-day" title=${WEEKDAYS[day]}>${WEEKDAYS_SHORT[day]}</span>
         ${todays.length ? html`<div class="stack-s grow">${todays.map((w) => {
       const done = doneOn(w, keys[i]);
-      return html`<a key=${w.id} class=${cls('week-card', done && 'is-done')} href=${link(tr('treinos'), w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span>${done && html`<${Icon} name="ok" />`}</a>`;
+      return html`<a key=${w.id} class=${cls('week-card', done && 'is-done')} href=${link('treinos', w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span>${done && html`<${Icon} name="ok" />`}</a>`;
     })}</div>` : html`<span class="week-rest">Descanso</span>`}
       </li>`;
   })}</ol>
     </section>
     ${loose.length > 0 && html`<section class="section"><h2 class="h2">Sem dia marcado</h2>
-      <div class="stack-s">${loose.map((w) => html`<a key=${w.id} class="week-card" href=${link(tr('treinos'), w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span></a>`)}</div></section>`}
+      <div class="stack-s">${loose.map((w) => html`<a key=${w.id} class="week-card" href=${link('treinos', w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span></a>`)}</div></section>`}
   <//>`;
 }
 
@@ -83,7 +84,7 @@ function Today({ list }) {
     const next = [1, 2, 3, 4, 5, 6].map((n) => (now + n) % 7).find((day) => list.some((w) => w.days?.includes(day)));
     if (next == null) return rest || null;
     const titles = list.filter((w) => w.days?.includes(next)).map((w) => w.name).join(tr(' e '));
-    return html`<${Panel} icon="treinos" title="Hoje é descanso"><p>O próximo treino é ${titles}, ${next === (now + 1) % 7 ? 'amanhã' : lang === 'en' ? `on ${WEEKDAYS[next]}` : `${next % 6 ? 'na' : 'no'} ${WEEKDAYS[next]}`}.</p>${rest}<//>`;
+    return html`<${Panel} icon="treinos" title="Hoje é descanso"><p>O próximo treino é ${titles}, ${next === (now + 1) % 7 ? tr('amanhã') : lang === 'en' ? `on ${WEEKDAYS[next]}` : `${next % 6 ? 'na' : 'no'} ${WEEKDAYS[next]}`}.</p>${rest}<//>`;
   }
   return todays.map((w) => {
     const session = db().sessions.find((s) => s.workoutId === w.id && s.date === today() && s.finishedAt);
@@ -160,8 +161,8 @@ function Detail({ workout }) {
   const count = mine.length;
   const volumes = [...mine].reverse().map((s) => ({ date: s.date, value: sessionVolume(s) })).filter((p) => p.value > 0);
   const lead = tr`${workout.days?.length ? tr`Treino de ${daysText(workout.days).replace(/^de /, '')}${workout.start ? tr`, às ${workout.start}` : ''}. ` : ''}Leva cerca de ${duration(workoutMinutes(workout))}.${count ? tr` Você já fez ${count === 1 ? tr('uma vez') : tr`${count} vezes`}.` : ''}`;
-  return html`<${Page} title=${workout.name} icon=${icon} lead=${lead} back=${[link(tr('treinos')), tr('Treinos')]} actions=${html`
-      <a class="btn line" href=${link(tr('treinos'), workout.id, 'editar')}>Editar</a>
+  return html`<${Page} title=${workout.name} icon=${icon} lead=${lead} back=${[link('treinos'), tr('Treinos')]} actions=${html`
+      <a class="btn line" href=${link('treinos', workout.id, 'editar')}>Editar</a>
       <a class="btn" href=${link('treinar', workout.id)}><${Icon} name="tocar" size=${20} />Começar treino</a>`} side=${html`
       <${Panel} plain=${true} title="Séries por músculo"><${Muscles} exercises=${workout.exercises} /><//>
       ${volumes.length >= 2 && html`<${Panel} plain=${true} title="Carga total por treino"><${LineChart} points=${volumes} unit="kg" label=${tr`Carga total em ${workout.name}`} /><//>`}`}>
@@ -173,14 +174,14 @@ function Detail({ workout }) {
           <button class="exercise-head" aria-expanded=${String(expanded)} onClick=${() => setOpen(expanded ? null : i)}>
             <${Tile} letter=${String(i + 1)} size=${34} />
             <span class="grow"><b>${e.name}</b><${Dose} exercise=${e} /></span>
-            ${e.media?.length > 0 && html`<${Icon} name=${e.media[0].type.startsWith('image/') ? 'foto' : 'video'} />`}
+            <${MediaMarks} items=${e.media} />
             <span class=${cls('turn', expanded && 'is-open')}><${Icon} name="baixo" size=${20} /></span>
           </button>
           ${expanded && html`<div class="exercise-body">
             <${Gallery} items=${e.media} name=${e.name} />
             ${e.note && html`<p>${e.note}</p>`}
             <p class="mute">${last ? tr`Última vez, ${formatDate(last.date)}: ${last.sets.map((s) => (s.load ? `${num(s.load, 1)} kg x ${s.reps}` : s.reps)).join(', ')}.` : tr('Você ainda não registrou este exercício.')}</p>
-            ${!e.media?.length && html`<p class="small mute">Sem foto nem vídeo. Dá para adicionar em <a href=${link(tr('treinos'), workout.id, 'editar')}>Editar</a>, até com link do YouTube.</p>`}
+            ${!e.media?.length && html`<p class="small mute">Sem foto nem vídeo. Dá para adicionar em <a href=${link('treinos', workout.id, 'editar')}>Editar</a>, até com link do YouTube.</p>`}
           </div>`}
         </li>`;
   })}

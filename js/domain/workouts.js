@@ -125,7 +125,44 @@ export function records(session, sessions) {
     .filter((r) => r.before > 0 && r.now > r.before + 0.01);
 }
 
+// ---------- fotos e vídeos escritos na ficha ----------
+
+/** Aceita os formatos de link do YouTube: watch, youtu.be, shorts, embed e live. */
+export function parseYouTube(text) {
+  const match = String(text).match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/i);
+  if (!match) return null;
+  const time = String(text).match(/[?&](?:t|start)=(?:(\d+)m)?(\d+)s?/);
+  return { type: 'youtube', id: match[1], start: time ? (+time[1] || 0) * 60 + +time[2] : 0 };
+}
+
+/** Marca que o leitor de PDF põe na linha do exercício. A foto número 1 é a primeira da lista. */
+export const photoMark = (n) => `[[foto:${n}]]`;
+const LINK = /(?:https?:\/\/|www\.|(?:m\.)?youtube\.com\/|youtu\.be\/)[^\s|)\]]+/gi;
+const VIDEO_WORDS = /(?<!\p{L})(?:(?:ver|veja|assistir|assista|watch|see)\s+)?(?:(?:o|the)\s+)?(?:v[ií]deo|link)(?:\s+(?:no|on)\s+youtube)?(?!\p{L})\s*:?/giu;
+
+/** Tira os links e as marcas de foto da linha, para os números deles não virarem séries. */
+export function takeMedia(line) {
+  const media = [];
+  let text = line.replace(/\[\[foto:(\d+)\]\]/g, (_, n) => { media.push({ type: 'image/jpeg', photo: +n }); return ' '; });
+  text = text.replace(LINK, (url) => {
+    const video = parseYouTube(url);
+    if (video && !media.some((m) => m.id === video.id)) media.push(video);
+    return ' ';
+  });
+  return { text: media.some((m) => m.type === 'youtube') ? text.replace(VIDEO_WORDS, ' ') : text, media };
+}
+
+const addMedia = (exercise, media) => {
+  const fresh = media.filter((m) => !exercise.media?.some((x) => (m.id ? x.id === m.id : x.photo === m.photo)));
+  if (fresh.length) exercise.media = [...(exercise.media || []), ...fresh];
+};
+
+// ---------- leitura da ficha ----------
+
 const DAY_HINTS = [[/\b(?:dom(?:ingo)?|sun(?:day)?)\b/, 0], [/\b(?:seg(?:unda)?|mon(?:day)?)\b/, 1], [/\b(?:ter(?:ca)?|tue(?:s(?:day)?)?)\b/, 2], [/\b(?:qua(?:rta)?|wed(?:nesday)?)\b/, 3], [/\b(?:qui(?:nta)?|thu(?:rs(?:day)?)?)\b/, 4], [/\b(?:sex(?:ta)?|fri(?:day)?)\b/, 5], [/\b(?:sab(?:ado)?|sat(?:urday)?)\b/, 6]];
+
+/** Dias da semana citados numa linha. */
+export const daysIn = (line) => DAY_HINTS.filter(([r]) => r.test(plain(line))).map(([, d]) => d);
 
 const restFrom = (line) => {
   const marked = line.match(/(?:desc(?:anso)?|interv(?:alo)?|rest|pausa)\.?\s*(?:de\s*)?:?\s*(\d+(?:[:.,]\d+)?)\s*('|min(?:utos?)?|m\b|"|s(?:eg(?:undos?)?)?)?/i)
@@ -161,6 +198,9 @@ const SETS = [
   new RegExp(`(?<=\\p{L}[^|;]*)${GAP}([1-9])${GAP}(${REPS}|${FAIL})(?=\\s|[|;]|$)`, 'iu'),
 ];
 
+/** A linha tem séries e repetições? */
+export const hasSets = (line) => { const { text } = loadFrom(line); return SETS.some((regex) => regex.test(text)); };
+
 /** Conserta as trocas comuns do leitor de fotos: "O9Os" é 90s, "3xX15" é 3x15, "160 ka" é 160 kg. */
 export const repairOcr = (text) => text
   .replace(/(\d)\s*[xX×](?:\s*[xX×])+\s*(?=\d|[lIO])/g, '$1x')
@@ -168,6 +208,7 @@ export const repairOcr = (text) => text
   .replace(/(?<=\d)[oO](?=[\s\d]|s(?![\p{L}])|kg|$)/gmu, '0')
   .replace(/(?<![\p{L}\d])[OS](?=\d{2}\s*(?:s|seg|kg|min)(?![\p{L}]))/gu, '')
   .replace(/(\d)\s*k(?:[aoq9]|kg)(?![\p{L}\d])/giu, '$1 kg')
+  .replace(/(\d)\s*g(?:[gq9]\s+|\s*)(?=d[eo]\s)/gu, '$1 g ')
   .replace(/(?<![\p{L}])(treino|ficha)\s+[ÀÁÂÃ](?![\p{L}])/giu, '$1 A');
 
 const DAY_NAMES = /(?<![\p{L}])(?:domingo|dom|segunda|seg|ter[cç]a|ter|quarta|qua|quinta|qui|sexta|sex|s[aá]bado|s[aá]b|(?:sun|mon|tues|wednes|thurs|fri|satur)days?|sun|mon|tue|wed|thu|fri)(?:[- ]feira)?(?![\p{L}])/giu;
@@ -189,14 +230,20 @@ function sheetName(line, days) {
 export function parseWorkoutText(text) {
   const sheets = [];
   let current = null;
+  let held = []; // vídeo que veio numa linha própria, antes do primeiro exercício
   const open = (name, days = []) => {
     current = { name, days, exercises: [] };
     sheets.push(current);
   };
 
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/[•●▪·*]+(?=\s|$)/g, ' ').replace(/^\s*(?:\d{1,2}\s*[.)º°-]\s+|[-–]\s+)/, '').replace(/\t/g, '  ').trim();
-    if (line.length < 3) continue;
+    const { text: bare, media } = takeMedia(raw);
+    const line = bare.replace(/[•●▪·*]+(?=\s|$)/g, ' ').replace(/^\s*(?:\d{1,2}\s*[.)º°-]\s+|[-–]\s+)/, '').replace(/\t/g, '  ').trim();
+    if (line.length < 3) {
+      const last = current?.exercises.at(-1);
+      if (last) addMedia(last, media); else held.push(...media.filter((m) => m.id));
+      continue;
+    }
 
     // A carga sai primeiro: em "3 séries de 12 - 22,5kg", o "12 - 22" pareceria uma faixa de repetições.
     const loadInfo = loadFrom(line);
@@ -207,6 +254,13 @@ export function parseWorkoutText(text) {
       if (heading && line.length <= 60) {
         const days = DAY_HINTS.filter(([r]) => r.test(simple)).map(([, d]) => d);
         open(sheetName(line, days), days);
+        held = [];
+      } else if (media.length) {
+        // Lista de vídeos separada: "Supino reto: link" procura o supino que já foi lido.
+        const known = findExercise(line)?.name;
+        const same = known && sheets.flatMap((s) => s.exercises).filter((e) => findExercise(e.name)?.name === known);
+        if (same?.length) for (const e of same) addMedia(e, media);
+        else if (!known && current?.exercises.length) addMedia(current.exercises.at(-1), media);
       }
       continue;
     }
@@ -228,6 +282,8 @@ export function parseWorkoutText(text) {
       rest: restInfo.rest ?? 60,
       note: before?.length >= 3 && after && after.length > 2 ? after : '',
     });
+    addMedia(current.exercises.at(-1), [...held, ...media]);
+    held = [];
   }
   return sheets.filter((s) => s.exercises.length);
 }

@@ -3,16 +3,9 @@
 import { tr } from '../i18n.js';
 import { html, toast, useEffect, useState } from '../ui.js';
 import { deleteMedia, mediaUrl, saveMedia } from '../store.js';
+import { parseYouTube } from '../domain/workouts.js';
 import { FileButton } from './Form.js';
 import { Icon } from './Icon.js';
-
-/** Aceita os formatos de link do YouTube: watch, youtu.be, shorts, embed e live. */
-export function parseYouTube(text) {
-  const match = String(text).match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/i);
-  if (!match) return null;
-  const time = String(text).match(/[?&](?:t|start)=(?:(\d+)m)?(\d+)s?/);
-  return { type: 'youtube', id: match[1], start: time ? (+time[1] || 0) * 60 + +time[2] : 0 };
-}
 
 export function MediaView({ media, name, autoplay = false }) {
   const [url, setUrl] = useState(undefined);
@@ -22,6 +15,12 @@ export function MediaView({ media, name, autoplay = false }) {
   useEffect(() => {
     setPlaying(false);
     if (!local) return undefined;
+    // Foto tirada do PDF que ainda não foi salva: está só na memória, durante a conferência.
+    if (media.blob) {
+      const draft = URL.createObjectURL(media.blob);
+      setUrl(draft);
+      return () => URL.revokeObjectURL(draft);
+    }
     let alive = true;
     setUrl(undefined);
     mediaUrl(media.id).then((u) => alive && setUrl(u), () => alive && setUrl(null));
@@ -45,6 +44,9 @@ export function MediaView({ media, name, autoplay = false }) {
     ? html`<div class="media"><video src=${url} controls loop playsinline muted autoplay=${autoplay} aria-label=${tr`Vídeo de ${name}`}></video></div>`
     : html`<div class="media"><img src=${url} alt=${tr`Foto de ${name}`} /></div>`;
 }
+
+/** Ícones que avisam o que o exercício tem guardado: foto, vídeo ou os dois. */
+export const MediaMarks = ({ items = [] }) => ['foto', 'video'].filter((kind) => items?.some((m) => m.type.startsWith('image/') === (kind === 'foto'))).map((kind) => html`<${Icon} key=${kind} name=${kind} />`);
 
 /** Várias mídias do mesmo exercício, uma por vez. */
 export function Gallery({ items, name, autoplay }) {
@@ -83,7 +85,7 @@ export function MediaField({ items = [], name, onChange }) {
     setLink('');
   };
   const drop = (media) => {
-    if (media.type !== 'youtube') deleteMedia(media.id);
+    if (media.type !== 'youtube' && !media.blob) deleteMedia(media.id);
     onChange(items.filter((m) => m !== media));
   };
 
