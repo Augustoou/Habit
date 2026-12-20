@@ -1,0 +1,238 @@
+// Treinos: biblioteca de exercícios, leitura de ficha em texto, volume e recordes.
+
+export const GROUPS = ['Peito', 'Costas', 'Ombro', 'Bíceps', 'Tríceps', 'Quadríceps', 'Posterior', 'Glúteo', 'Panturrilha', 'Abdômen', 'Cardio', 'Corpo todo'];
+
+// [nome, grupo, outras formas de escrever]
+export const EXERCISES = [
+  ['Supino reto com barra', 'Peito', 'supino reto|supino barra|supino'],
+  ['Supino reto com halteres', 'Peito', 'supino halter|supino reto halter'],
+  ['Supino inclinado com barra', 'Peito', 'supino inclinado|inclinado barra'],
+  ['Supino inclinado com halteres', 'Peito', 'supino inclinado halter|inclinado halter'],
+  ['Supino declinado', 'Peito', 'declinado'],
+  ['Crucifixo', 'Peito', 'crucifixo reto|crucifixo inclinado'],
+  ['Voador', 'Peito', 'peck deck|pec deck|fly'],
+  ['Crossover', 'Peito', 'cross over|cross'],
+  ['Flexão de braço', 'Peito', 'flexao|flexoes|push up'],
+  ['Puxada frontal', 'Costas', 'puxada|puxada frente|pulldown|puxada alta|pulley frente'],
+  ['Puxada com triângulo', 'Costas', 'puxada triangulo|pulley triangulo'],
+  ['Barra fixa', 'Costas', 'pull up|chin up'],
+  ['Remada curvada', 'Costas', 'remada barra|remada curvada barra'],
+  ['Remada baixa', 'Costas', 'remada sentada|remada triangulo|remada'],
+  ['Remada unilateral', 'Costas', 'serrote|remada serrote|remada halter'],
+  ['Remada cavalinho', 'Costas', 'cavalinho|remada t'],
+  ['Pulldown com braço estendido', 'Costas', 'pullover polia|pull down corda'],
+  ['Levantamento terra', 'Costas', 'terra|deadlift'],
+  ['Desenvolvimento com halteres', 'Ombro', 'desenvolvimento|desenvolvimento halter|shoulder press'],
+  ['Desenvolvimento com barra', 'Ombro', 'desenvolvimento militar|militar'],
+  ['Desenvolvimento Arnold', 'Ombro', 'arnold'],
+  ['Elevação lateral', 'Ombro', 'lateral|elevacao lateral halter'],
+  ['Elevação frontal', 'Ombro', 'frontal'],
+  ['Crucifixo inverso', 'Ombro', 'voador inverso|posterior de ombro'],
+  ['Face pull', 'Ombro', 'facepull'],
+  ['Encolhimento', 'Ombro', 'trapezio|encolhimento ombro'],
+  ['Rosca direta', 'Bíceps', 'rosca barra|rosca direta barra|rosca w'],
+  ['Rosca alternada', 'Bíceps', 'rosca halter|rosca alternada halter'],
+  ['Rosca martelo', 'Bíceps', 'martelo'],
+  ['Rosca Scott', 'Bíceps', 'scott|banco scott'],
+  ['Rosca concentrada', 'Bíceps', 'concentrada'],
+  ['Tríceps corda', 'Tríceps', 'triceps polia corda|corda'],
+  ['Tríceps pulley', 'Tríceps', 'triceps barra|triceps polia|pulley triceps'],
+  ['Tríceps testa', 'Tríceps', 'testa'],
+  ['Tríceps francês', 'Tríceps', 'frances'],
+  ['Mergulho', 'Tríceps', 'paralela|paralelas|triceps banco|dips'],
+  ['Agachamento livre', 'Quadríceps', 'agachamento|squat'],
+  ['Agachamento no Smith', 'Quadríceps', 'agachamento smith|smith'],
+  ['Agachamento búlgaro', 'Quadríceps', 'bulgaro'],
+  ['Hack', 'Quadríceps', 'hack machine|agachamento hack'],
+  ['Leg press', 'Quadríceps', 'leg 45|legpress|leg press 45'],
+  ['Cadeira extensora', 'Quadríceps', 'extensora'],
+  ['Afundo', 'Quadríceps', 'avanco|passada|afundo halter'],
+  ['Mesa flexora', 'Posterior', 'flexora|flexora deitado'],
+  ['Cadeira flexora', 'Posterior', 'flexora sentado'],
+  ['Stiff', 'Posterior', 'levantamento romeno|rdl|stiff barra'],
+  ['Elevação pélvica', 'Glúteo', 'pelvica|hip thrust'],
+  ['Cadeira abdutora', 'Glúteo', 'abdutora|abducao'],
+  ['Cadeira adutora', 'Quadríceps', 'adutora|aducao'],
+  ['Coice na polia', 'Glúteo', 'coice|gluteo polia|gluteo 4 apoios'],
+  ['Panturrilha em pé', 'Panturrilha', 'panturrilha|gemeos em pe|panturrilha smith'],
+  ['Panturrilha sentado', 'Panturrilha', 'gemeos sentado|soleo'],
+  ['Abdominal', 'Abdômen', 'abdominal reto|abdominal supra|crunch'],
+  ['Abdominal infra', 'Abdômen', 'infra|elevacao de pernas'],
+  ['Prancha', 'Abdômen', 'prancha isometrica|plank'],
+  ['Abdominal na polia', 'Abdômen', 'abdominal polia|abdominal corda'],
+  ['Esteira', 'Cardio', 'corrida|caminhada|esteira inclinada'],
+  ['Bicicleta', 'Cardio', 'bike|ergometrica'],
+  ['Elíptico', 'Cardio', 'transport|eliptico'],
+  ['Escada', 'Cardio', 'stairmaster|simulador de escada'],
+  ['Corda de pular', 'Cardio', 'pular corda'],
+  ['Burpee', 'Corpo todo', 'burpees'],
+  ['Kettlebell swing', 'Corpo todo', 'swing'],
+];
+
+export const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+const INDEX = EXERCISES.flatMap(([name, group, alias]) => [name, ...alias.split('|')].map((n) => ({ key: plain(n), name, group })))
+  .sort((a, b) => b.key.length - a.key.length);
+
+/** Encontra o exercício da biblioteca que combina com o texto digitado. */
+export function findExercise(text) {
+  const query = ` ${plain(text).replace(/\b(?:com|de|na|no|em|c)\b/g, ' ').replace(/halteres/g, 'halter').replace(/\s+/g, ' ').trim()} `;
+  if (query.trim().length < 3) return null;
+  return INDEX.find((item) => query.includes(` ${item.key.replace(/\b(?:com|de|na|no|em)\b/g, ' ').replace(/halteres/g, 'halter').replace(/\s+/g, ' ').trim()} `)) || null;
+}
+
+export const guessGroup = (name) => findExercise(name)?.group || null;
+
+/** Tempo estimado: cada série leva uns 40 s, mais o descanso, mais a troca de aparelho. */
+export function workoutMinutes(workout) {
+  if (workout.minutes) return workout.minutes;
+  const seconds = (workout.exercises || []).reduce((sum, e) => sum + (e.sets || 3) * (40 + (e.rest ?? 60)) + 60, 0);
+  return Math.max(15, Math.round(seconds / 60 / 5) * 5);
+}
+
+export function sessionVolume(session) {
+  return session.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done).reduce((v, s) => v + (s.load || 0) * (s.reps || 0), 0), 0);
+}
+
+export const sessionSets = (session) => session.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done).length, 0);
+
+/** Séries feitas da última vez neste exercício, para mostrar "última vez: 60 kg x 10". */
+export function lastSets(name, sessions, beforeId = null) {
+  const key = plain(name);
+  const past = sessions
+    .filter((s) => s.finishedAt && s.id !== beforeId)
+    .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+  for (const session of past) {
+    const found = session.exercises.find((e) => plain(e.name) === key && e.sets.some((s) => s.done));
+    if (found) return { date: session.date, sets: found.sets.filter((s) => s.done) };
+  }
+  return null;
+}
+
+/** Carga máxima estimada para 1 repetição (fórmula de Epley). Serve para comparar séries diferentes. */
+export const oneRepMax = (load, reps) => (reps <= 1 ? load : load * (1 + Math.min(reps, 15) / 30));
+
+/** Exercícios em que esta sessão bateu o recorde anterior. */
+export function records(session, sessions) {
+  const best = (name, list) => Math.max(0, ...list.flatMap((s) => s.exercises.filter((e) => plain(e.name) === plain(name))
+    .flatMap((e) => e.sets.filter((x) => x.done && x.load).map((x) => oneRepMax(x.load, x.reps)))));
+  const past = sessions.filter((s) => s.finishedAt && s.id !== session.id && s.finishedAt < (session.finishedAt || '9'));
+  return session.exercises
+    .map((e) => ({ name: e.name, now: best(e.name, [session]), before: best(e.name, past) }))
+    .filter((r) => r.before > 0 && r.now > r.before + 0.01);
+}
+
+const DAY_HINTS = [[/\bdom(?:ingo)?\b/, 0], [/\bseg(?:unda)?\b/, 1], [/\bter(?:ca)?\b/, 2], [/\bqua(?:rta)?\b/, 3], [/\bqui(?:nta)?\b/, 4], [/\bsex(?:ta)?\b/, 5], [/\bsab(?:ado)?\b/, 6]];
+
+const restFrom = (line) => {
+  const marked = line.match(/(?:desc(?:anso)?|interv(?:alo)?|rest|pausa)\.?\s*(?:de\s*)?:?\s*(\d+(?:[:.,]\d+)?)\s*('|min(?:utos?)?|m\b|"|s(?:eg(?:undos?)?)?)?/i)
+    || line.match(/(\d+(?:[:.,]\d+)?)\s*('|min(?:utos?)?|"|s(?:eg(?:undos?)?)?)\s*(?:de\s*)?(?:desc(?:anso)?|interv(?:alo)?)/i)
+    || line.match(/(\d+)\s*("|seg(?:undos?)?|s)(?![\p{L}])/iu)
+    || line.match(/(\d+(?:[:.,]\d+)?)\s*(min(?:utos?)?|')(?![\p{L}])/iu);
+  if (!marked) return { rest: null, text: line };
+  const [whole, value, unit = ''] = marked;
+  let seconds;
+  if (value.includes(':')) seconds = +value.split(':')[0] * 60 + +value.split(':')[1];
+  else {
+    const number = parseFloat(value.replace(',', '.'));
+    seconds = /^(?:min|m$|')/i.test(unit) || (!unit && number <= 5) ? number * 60 : number;
+  }
+  return seconds > 0 && seconds <= 600 ? { rest: Math.round(seconds), text: line.replace(whole, ' ') } : { rest: null, text: line };
+};
+
+const loadFrom = (line) => {
+  const match = line.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|quilos?)\b(?:\s*(?:cada(?:\s+lado)?|por lado))?/i);
+  return match ? { load: parseFloat(match[1].replace(',', '.')), text: line.replace(match[0], ' ') } : { load: 0, text: line };
+};
+
+// "4x10", "3 x 12/10/8", "4 séries de 10 a 12 repetições", "3x falha", "3 x 30s".
+// Em "3x15 - 45 seg" o segundo número é descanso, por isso o hífen com espaços não aceita unidade de tempo depois.
+const UNIT = '\\s*(?:s(?:eg(?:undos?)?)?|min(?:utos?)?)(?![\\p{L}])';
+const REPS = `\\d{1,3}(?:(?:[-–]|\\s*[\\/,]\\s*|\\s+a\\s+)\\d{1,3}|\\s+[-–]\\s+\\d{1,3}(?!\\d|${UNIT}|\\s*["']))*(?:${UNIT})?`;
+const FAIL = '(?:at[eé]\\s+(?:a\\s+)?)?falha|m[aá]x(?:imo)?|amrap';
+const GAP = '(?:\\s{2,}|\\s*[|;]\\s*)';
+const SETS = [
+  new RegExp(`(\\d{1,2})\\s*[x×*]\\s*(${REPS}|${FAIL})`, 'iu'),
+  new RegExp(`(\\d{1,2})\\s*s[eé]r(?:ies?)?\\.?\\s*(?:de|x|com)?\\s*(${REPS}|${FAIL})`, 'iu'),
+  // Tabela com uma coluna para séries e outra para repetições: "Leg press   4   8-12".
+  new RegExp(`(?<=\\p{L}[^|;]*)${GAP}([1-9])${GAP}(${REPS}|${FAIL})(?=\\s|[|;]|$)`, 'iu'),
+];
+
+/** Conserta as trocas comuns do leitor de fotos: "O9Os" é 90s, "3xX15" é 3x15, "160 ka" é 160 kg. */
+export const repairOcr = (text) => text
+  .replace(/(\d)\s*[xX×](?:\s*[xX×])+\s*(?=\d|[lIO])/g, '$1x')
+  .replace(/(\d\s*[xX×]\s*)[lI](?=[\dOo])/g, '$11')
+  .replace(/(?<=\d)[oO](?=[\s\d]|s(?![\p{L}])|kg|$)/gmu, '0')
+  .replace(/(?<![\p{L}\d])[OS](?=\d{2}\s*(?:s|seg|kg|min)(?![\p{L}]))/gu, '')
+  .replace(/(\d)\s*k(?:[aoq9]|kg)(?![\p{L}\d])/giu, '$1 kg')
+  .replace(/(?<![\p{L}])(treino|ficha)\s+[ÀÁÂÃ](?![\p{L}])/giu, '$1 A');
+
+const DAY_NAMES = /(?<![\p{L}])(?:domingo|dom|segunda|seg|ter[cç]a|ter|quarta|qua|quinta|qui|sexta|sex|s[aá]bado|s[aá]b)(?:[- ]feira)?(?![\p{L}])/giu;
+const DAY_FULL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+/** "TREINO A - SEGUNDA E QUINTA" vira "Treino A"; os dias já ficam no campo próprio. */
+function sheetName(line, days) {
+  let name = line.replace(DAY_NAMES, '\u0001')
+    .replace(/(?:[\s,;/&]*(?<![\p{L}])[ea](?![\p{L}]))?[\s,;/&]*\u0001/giu, ' ')
+    .replace(/\(\s*\)/g, ' ').replace(/^[\s:;,–—\-/|]+|[\s:;,–—\-/|]+$/g, '').replace(/^\((.+)\)$/, '$1').replace(/\s+/g, ' ').trim();
+  if (!name) return `Treino de ${days.map((d) => DAY_FULL[d]).join(' e ')}`;
+  if (name === name.toUpperCase()) name = name.toLowerCase().replace(/^((?:treino|ficha|s[eé]rie|dia|divis[aã]o)\s+)([a-z])(?![\p{L}])/iu, (_, word, letter) => word + letter.toUpperCase());
+  return name[0].toUpperCase() + name.slice(1);
+}
+
+/**
+ * Lê uma ficha colada em texto (ou vinda do OCR) e devolve uma ou mais fichas.
+ * Aceita os formatos mais comuns das academias; o usuário revisa antes de salvar.
+ */
+export function parseWorkoutText(text) {
+  const sheets = [];
+  let current = null;
+  const open = (name, days = []) => {
+    current = { name, days, exercises: [] };
+    sheets.push(current);
+  };
+
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/[•●▪·*]+(?=\s|$)/g, ' ').replace(/^\s*(?:\d{1,2}\s*[.)º°-]\s+|[-–]\s+)/, '').replace(/\t/g, '  ').trim();
+    if (line.length < 3) continue;
+
+    // A carga sai primeiro: em "3 séries de 12 - 22,5kg", o "12 - 22" pareceria uma faixa de repetições.
+    const loadInfo = loadFrom(line);
+    const match = SETS.map((regex) => loadInfo.text.match(regex)).find(Boolean);
+    if (!match) {
+      const simple = plain(line);
+      const heading = /^(?:treino|ficha|dia|serie)\b/.test(simple) || /^[a-e]$|^[a-e] /.test(simple) || DAY_HINTS.some(([r]) => r.test(simple));
+      if (heading && line.length <= 60) {
+        const days = DAY_HINTS.filter(([r]) => r.test(simple)).map(([, d]) => d);
+        open(sheetName(line, days), days);
+      }
+      continue;
+    }
+
+    const sets = +match[1];
+    if (!sets || sets > 12) continue;
+    const restInfo = restFrom(loadInfo.text.replace(match[0], ' | '));
+    const [before, after] = restInfo.text.split('|').map((part) => part.replace(/\b(?:reps?|repeti[cç](?:[aã]o|[oõ]es))\b\.?/gi, ' ').replace(/[\s:;,–—\-()|]+$/g, '').replace(/^[\s:;,–—\-()|]+/g, '').replace(/\s+/g, ' ').trim());
+    const name = before?.length >= 3 ? before : after;
+    if (!name || name.length < 3) continue;
+    const known = findExercise(name);
+    if (!current) open('Treino importado');
+    current.exercises.push({
+      name: known && plain(name).split(' ').length <= 2 ? known.name : name[0].toUpperCase() + name.slice(1),
+      group: known?.group || '',
+      sets,
+      reps: match[2].replace(/\s*(-|–|a)\s*(?=\d)/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(),
+      load: loadInfo.load,
+      rest: restInfo.rest ?? 60,
+      note: before?.length >= 3 && after && after.length > 2 ? after : '',
+    });
+  }
+  return sheets.filter((s) => s.exercises.length);
+}
+
+/** Primeiro número de "8-12" ou "12/10/8", usado para preencher as repetições. */
+export function repsTarget(reps, setIndex = 0) {
+  const numbers = String(reps).match(/\d+/g)?.map(Number);
+  if (!numbers) return 0;
+  return String(reps).includes('/') ? numbers[Math.min(setIndex, numbers.length - 1)] : numbers.at(-1);
+}
