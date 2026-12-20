@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Cada pessoa só lê e escreve o que é dela. Sem estas regras, o banco fica aberto ou fechado para todos.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Tarefas, treinos, projetos, foguinhos, comida, sono: um documento por registro.
+    match /usuarios/{uid}/registros/{registro} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid)
+        && request.resource.data.keys().hasOnly(['tabela', 'dados', 'em'])
+        && request.resource.data.tabela is string
+        && request.resource.data.tabela.size() <= 40
+        && request.resource.data.dados is string
+        && request.resource.data.em == request.time;
+    }
+
+    // Fotos dos exercícios, já reduzidas.
+    match /usuarios/{uid}/fotos/{foto} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid)
+        && request.resource.data.keys().hasOnly(['nome', 'tipo', 'bytes', 'em'])
+        && request.resource.data.tipo is string
+        && request.resource.data.tipo.matches('image/.*')
+        && request.resource.data.bytes is bytes
+        && request.resource.data.em == request.time;
+    }
+  }
+}
