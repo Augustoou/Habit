@@ -1,5 +1,6 @@
 // Montar, editar e importar fichas de treino.
 
+import { tr } from '../i18n.js';
 import { html, cls, confirmBox, num, toast, useState } from '../ui.js';
 import { db, patch, profile, put } from '../store.js';
 import { go, link } from '../router.js';
@@ -19,7 +20,7 @@ import { Chips, DayPicker, FileButton, NumberField, Segmented, Select, Stepper, 
 export function restText(seconds) {
   const s = seconds ?? 60;
   if (s < 60) return `${s} s`;
-  return s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`;
+  return s % 60 ? tr`${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`;
 }
 
 /** Séries, carga e descanso em etiquetas. */
@@ -37,10 +38,10 @@ function ExerciseSheet({ value, onSave, onRemove, onClose }) {
     <button class="btn grow" disabled=${!e.name.trim() || !String(e.reps).trim()} onClick=${() => { onSave({ ...e, name: e.name.trim(), load: e.load || 0 }); onClose(); }}>Salvar exercício</button>
     ${onRemove && html`<button class="btn line" onClick=${() => { onRemove(); onClose(); }}>Tirar</button>`}
   </div>`;
-  return html`<${Sheet} title=${value.name ? 'Editar exercício' : 'Novo exercício'} onClose=${onClose} footer=${footer} full=${true}>
+  return html`<${Sheet} title=${value.name ? tr('Editar exercício') : tr('Novo exercício')} onClose=${onClose} footer=${footer} full=${true}>
     <${Text} label="Exercício" value=${e.name} onChange=${rename} list="exercicios" placeholder="Supino reto" />
-    <datalist id="exercicios">${EXERCISES.map(([name]) => html`<option value=${name} />`)}</datalist>
-    <${Select} label="Grupo muscular" value=${e.group} onChange=${(group) => set({ group })} options=${[['', 'Não informar'], ...GROUPS.map((g) => [g, g])]} />
+    <datalist id="exercicios">${EXERCISES.map(([name]) => html`<option value=${tr(name)} />`)}</datalist>
+    <${Select} label="Grupo muscular" value=${e.group} onChange=${(group) => set({ group })} options=${[['', tr('Não informar')], ...GROUPS.map((g) => [g, tr(g)])]} />
     <div class="cols">
       <${Stepper} label="Séries" value=${e.sets} onChange=${(sets) => set({ sets })} min=${1} max=${12} />
       <${Text} label="Repetições" value=${e.reps} onChange=${(reps) => set({ reps })} placeholder="8-12" />
@@ -71,8 +72,8 @@ function ExerciseList({ items, onChange }) {
           ${e.media?.length > 0 && html`<${Icon} name=${e.media[0].type.startsWith('image/') ? 'foto' : 'video'} />`}
         </button>
         <span class="exercise-move">
-          <button class="iconbtn" aria-label=${`Subir ${e.name}`} disabled=${i === 0} onClick=${() => move(i, i - 1)}><span class="flip"><${Icon} name="baixo" size=${20} /></span></button>
-          <button class="iconbtn" aria-label=${`Descer ${e.name}`} disabled=${i === items.length - 1} onClick=${() => move(i, i + 1)}><${Icon} name="baixo" size=${20} /></button>
+          <button class="iconbtn" aria-label=${tr`Subir ${e.name}`} disabled=${i === 0} onClick=${() => move(i, i - 1)}><span class="flip"><${Icon} name="baixo" size=${20} /></span></button>
+          <button class="iconbtn" aria-label=${tr`Descer ${e.name}`} disabled=${i === items.length - 1} onClick=${() => move(i, i + 1)}><${Icon} name="baixo" size=${20} /></button>
         </span>
       </li>`)}
     </ol>
@@ -89,7 +90,7 @@ const fitOf = (sheet, others = []) => (sheet.days.length
 function SheetMeta({ sheet, onChange, others }) {
   const fit = fitOf(sheet, others);
   return html`
-    <${DayPicker} label="Dias em que você faz" value=${sheet.days} onChange=${(days) => onChange({ days })} hint=${sheet.days.length ? '' : 'Sem dia marcado, a ficha fica guardada e você começa quando quiser.'} />
+    <${DayPicker} label="Dias em que você faz" value=${sheet.days} onChange=${(days) => onChange({ days })} hint=${sheet.days.length ? '' : tr('Sem dia marcado, a ficha fica guardada e você começa quando quiser.')} />
     <${Text} label="Horário" type="time" value=${sheet.start} onChange=${(start) => onChange({ start })} />
     <${Segmented} label="Esforço" value=${sheet.effort} onChange=${(effort) => onChange({ effort })} options=${Object.entries(EFFORTS).map(([key, e]) => [key, e.label])} />
     <p>Pelas séries e descansos, leva cerca de <b>${duration(workoutMinutes(sheet))}</b>.</p>
@@ -103,14 +104,14 @@ export function Editor({ workout }) {
 
   const save = () => {
     const saved = put('workouts', { ...sheet, name: sheet.name.trim(), since: sheet.since || today() });
-    toast('Ficha salva');
+    toast(tr('Ficha salva'));
     go('treinos', saved.id);
   };
   const archive = async () => {
-    const ok = await confirmBox({ title: `Excluir ${workout.name}?`, text: 'Os treinos que você já fez continuam no histórico.', confirm: 'Excluir ficha' });
+    const ok = await confirmBox({ title: tr`Excluir ${workout.name}?`, text: tr('Os treinos que você já fez continuam no histórico.'), confirm: tr('Excluir ficha') });
     if (!ok) return;
     patch('workouts', workout.id, { archived: true });
-    toast('Ficha excluída', { action: 'Desfazer', onAction: () => patch('workouts', workout.id, { archived: false }) });
+    toast(tr('Ficha excluída'), { action: tr('Desfazer'), onAction: () => patch('workouts', workout.id, { archived: false }) });
     go('treinos');
   };
 
@@ -122,7 +123,7 @@ export function Editor({ workout }) {
       ${workout && html`<button class="btn line wide" onClick=${archive}>Excluir ficha</button>`}
     </div>`;
 
-  return html`<${Page} title=${workout ? 'Editar ficha' : 'Nova ficha'} icon=${icon} back=${[workout ? link('treinos', workout.id) : link('treinos'), workout ? workout.name : 'Treinos']} side=${side}>
+  return html`<${Page} title=${workout ? tr('Editar ficha') : tr('Nova ficha')} icon=${icon} back=${[workout ? link('treinos', workout.id) : link('treinos'), workout ? workout.name : tr('Treinos')]} side=${side}>
     <${Text} label="Nome da ficha" value=${sheet.name} onChange=${(name) => change({ name })} placeholder="Treino A, peito e tríceps" />
     <section class="section"><h2 class="h2">Exercícios</h2><${ExerciseList} items=${sheet.exercises} onChange=${(exercises) => change({ exercises })} /></section>
   <//>`;
@@ -130,7 +131,7 @@ export function Editor({ workout }) {
 
 // ---------- importar ficha ----------
 
-const EXAMPLE = 'Segunda: peito e tríceps\nSupino reto 4x10 60kg desc 90s\nCrucifixo 3x12\nTríceps corda 4x12 desc 45s';
+const EXAMPLE = tr('Segunda: peito e tríceps\nSupino reto 4x10 60kg desc 90s\nCrucifixo 3x12\nTríceps corda 4x12 desc 45s');
 
 export function Importer() {
   const [text, setText] = useState('');
@@ -139,14 +140,14 @@ export function Importer() {
   const [over, setOver] = useState(false);
 
   const read = async (input) => {
-    setBusy('Lendo a ficha');
+    setBusy(tr('Lendo a ficha'));
     try {
       const found = await importSheet({ ...input, onStatus: setBusy });
-      if (!found.sheets.length) toast('Não achei exercícios aí. Confira se aparecem séries e repetições, como 4x10.');
+      if (!found.sheets.length) toast(tr('Não achei exercícios aí. Confira se aparecem séries e repetições, como 4x10.'));
       else setResult({ ...found, sheets: found.sheets.map((s) => ({ ...blankSheet(), ...s })) });
       if (found.text) setText(found.text);
     } catch (error) {
-      toast(error.message || 'Não consegui ler esse arquivo.');
+      toast(error.message || tr('Não consegui ler esse arquivo.'));
     }
     setBusy('');
   };
@@ -159,7 +160,7 @@ export function Importer() {
     if (event.dataTransfer.files[0]) read({ file: event.dataTransfer.files[0] });
   };
 
-  return html`<${Page} title="Enviar ficha" icon=${icon} lead="Foto, PDF ou texto. Você confere tudo antes de salvar." back=${[link('treinos'), 'Treinos']}>
+  return html`<${Page} title="Enviar ficha" icon=${icon} lead="Foto, PDF ou texto. Você confere tudo antes de salvar." back=${[link('treinos'), tr('Treinos')]}>
     ${busy ? html`<div class="row" role="status"><span class="spin"></span><span class="strong">${busy}</span></div>` : html`
       <div class=${cls('dropzone', over && 'is-over')} onDragOver=${(e) => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${drop}>
         <${Tile} icon="subir" size=${56} />
@@ -187,7 +188,7 @@ function Review({ result, onBack }) {
 
   const save = () => {
     for (const s of sheets) put('workouts', { ...s, name: s.name.trim(), since: today() });
-    toast(sheets.length > 1 ? `${sheets.length} fichas salvas` : 'Ficha salva');
+    toast(sheets.length > 1 ? tr`${sheets.length} fichas salvas` : tr('Ficha salva'));
     go('treinos');
   };
   const drop = () => {
@@ -200,11 +201,11 @@ function Review({ result, onBack }) {
   const side = html`
     <${Panel} title="Quando"><${SheetMeta} sheet=${sheet} onChange=${change} others=${withoutThis} /><//>
     <div class="stack-s">
-      <button class="btn wide" disabled=${!ready} onClick=${save}>${sheets.length > 1 ? `Salvar as ${sheets.length} fichas` : 'Salvar ficha'}</button>
+      <button class="btn wide" disabled=${!ready} onClick=${save}>${sheets.length > 1 ? tr`Salvar as ${sheets.length} fichas` : tr('Salvar ficha')}</button>
       <button class="btn line wide" onClick=${onBack}>Voltar e tentar de novo</button>
     </div>`;
 
-  return html`<${Page} title="Confira a ficha" icon=${icon} lead=${`${result.note} Toque num exercício para corrigir.`} side=${side}>
+  return html`<${Page} title="Confira a ficha" icon=${icon} lead=${tr`${result.note} Toque num exercício para corrigir.`} side=${side}>
     ${sheets.length > 1 && html`<div class="chips" role="group" aria-label="Fichas encontradas">${sheets.map((s, i) => html`<button class="chip" key=${i} aria-pressed=${String(i === index)} onClick=${() => setIndex(i)}>${s.name}</button>`)}</div>`}
     <${Text} key=${`nome-${index}`} label="Nome da ficha" value=${sheet.name} onChange=${(name) => change({ name })} />
     <section class="section">

@@ -5,6 +5,7 @@
 // Para baixar, basta pedir o que chegou depois da última vez. Para enviar, existe a fila do store.js.
 
 
+import { tr } from '../i18n.js';
 import { enqueue, enqueueAll, media, outbox, outboxSize, rawRow, reset, saveDevice, setRemoteMedia, settle, wipe, writeRows } from '../store.js';
 import { account, ask, closeAccount, CloudError, config, server, signedIn, signIn, signUp, token } from './account.js';
 import { mergeRows } from './merge.js';
@@ -20,10 +21,10 @@ const BIGGEST = 1_000_000; // um documento do Firestore vai até 1 MB
 // ---------- Firestore ----------
 
 const explain = (status) => ({
-  401: 'O banco de dados não reconheceu o seu acesso. Saia e entre de novo.',
-  403: 'O banco de dados recusou o acesso. No Firebase, confira se o Firestore foi criado e se as regras de firestore.rules foram publicadas.',
-  404: 'O banco de dados ainda não foi criado nesse projeto do Firebase.',
-  429: 'O limite grátis de hoje do banco de dados acabou. Amanhã ele volta sozinho.',
+  401: tr('O banco de dados não reconheceu o seu acesso. Saia e entre de novo.'),
+  403: tr('O banco de dados recusou o acesso. No Firebase, confira se o Firestore foi criado e se as regras de firestore.rules foram publicadas.'),
+  404: tr('O banco de dados ainda não foi criado nesse projeto do Firebase.'),
+  429: tr('O limite grátis de hoje do banco de dados acabou. Amanhã ele volta sozinho.'),
 }[status]);
 
 const firestore = async (path, body) => ask(`${API}${path}`, { body, explain, headers: { Authorization: `Bearer ${await token()}` } });
@@ -89,7 +90,7 @@ async function writeFor(uid, { table, id }) {
     const row = rawRow(table, id);
     if (!row) return null;
     const dados = JSON.stringify(row);
-    if (new Blob([dados]).size > BIGGEST) { console.warn(`Grande demais para a conta: ${table}/${id}`); return null; }
+    if (new Blob([dados]).size > BIGGEST) { console.warn(tr`Grande demais para a conta: ${table}/${id}`); return null; }
     return stamped(docName(uid, 'registros', `${table}.${id}`), { tabela: { stringValue: table }, dados: { stringValue: dados } });
   }
   const photo = await media(id);
@@ -162,7 +163,7 @@ export function syncNow() {
       tell({ busy: false, error: '', offline: false });
     } catch (error) {
       if (!(error instanceof CloudError)) console.error(error);
-      tell({ busy: false, error: error instanceof CloudError ? error.message : 'Não consegui falar com a sua conta agora.', offline: error.code === 'OFFLINE' });
+      tell({ busy: false, error: error instanceof CloudError ? error.message : tr('Não consegui falar com a sua conta agora.'), offline: error.code === 'OFFLINE' });
     }
     running = null;
   })();

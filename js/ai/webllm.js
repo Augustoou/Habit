@@ -1,6 +1,7 @@
 // IA que roda dentro do navegador, na placa de vídeo do próprio aparelho, com o WebLLM.
 // Grátis, sem conta, e nada do que a pessoa escreve sai daqui. O modelo é baixado uma vez e fica guardado.
 
+import { locale, tr } from '../i18n.js';
 import { AiError } from './errors.js';
 import { withoutThinking } from './json.js';
 
@@ -8,9 +9,9 @@ const LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js';
 
 /** Modelos testados em português nas tarefas do Habit. `f16` gasta menos memória, mas nem toda placa aceita. */
 export const LOCAL_MODELS = [
-  { id: 'gemma', name: 'Gemma 2 2B', maker: 'Google', size: 1.5, memory: 2.5, context: 4096, f16: 'gemma-2-2b-it-q4f16_1-MLC', f32: 'gemma-2-2b-it-q4f32_1-MLC', hint: 'O mais equilibrado nos testes' },
-  { id: 'qwen', name: 'Qwen 2.5 1.5B', maker: 'Alibaba', size: 0.9, memory: 1.9, context: 4096, f16: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC', hint: 'O mais leve, para placas simples' },
-  { id: 'llama', name: 'Llama 3.2 3B', maker: 'Meta', size: 1.8, memory: 3, context: 2048, f16: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', f32: 'Llama-3.2-3B-Instruct-q4f32_1-MLC', hint: 'Conversa um pouco melhor e pede mais memória' },
+  { id: 'gemma', name: 'Gemma 2 2B', maker: 'Google', size: 1.5, memory: 2.5, context: 4096, f16: 'gemma-2-2b-it-q4f16_1-MLC', f32: 'gemma-2-2b-it-q4f32_1-MLC', hint: tr('O mais equilibrado nos testes') },
+  { id: 'qwen', name: 'Qwen 2.5 1.5B', maker: 'Alibaba', size: 0.9, memory: 1.9, context: 4096, f16: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC', hint: tr('O mais leve, para placas simples') },
+  { id: 'llama', name: 'Llama 3.2 3B', maker: 'Meta', size: 1.8, memory: 3, context: 2048, f16: 'Llama-3.2-3B-Instruct-q4f16_1-MLC', f32: 'Llama-3.2-3B-Instruct-q4f32_1-MLC', hint: tr('Conversa um pouco melhor e pede mais memória') },
 ];
 
 // ---------- estado que a tela acompanha ----------
@@ -23,7 +24,7 @@ export const onLocalStatus = (listener) => { listeners.add(listener); return () 
 
 let libPromise = null;
 const lib = () => {
-  libPromise ??= import(LIB).catch(() => { libPromise = null; throw new AiError('rede', 'Não consegui carregar o motor da IA local. Verifique a internet.'); });
+  libPromise ??= import(LIB).catch(() => { libPromise = null; throw new AiError('rede', tr('Não consegui carregar o motor da IA local. Verifique a internet.')); });
   return libPromise;
 };
 // O cache comum do navegador recusa arquivos grandes do modelo, por isso ele vai para o disco do site (OPFS).
@@ -34,10 +35,10 @@ const config = (webllm) => ({ ...webllm.prebuiltAppConfig, cacheBackend: 'opfs' 
 let gpuPromise = null;
 export function gpuInfo() {
   gpuPromise ??= (async () => {
-    if (!navigator.gpu) return { ok: false, reason: 'Este navegador não tem WebGPU. Use o Chrome ou o Edge atualizado.' };
-    if (!navigator.storage?.getDirectory) return { ok: false, reason: 'Este navegador não deixa o site guardar o modelo.' };
+    if (!navigator.gpu) return { ok: false, reason: tr('Este navegador não tem WebGPU. Use o Chrome ou o Edge atualizado.') };
+    if (!navigator.storage?.getDirectory) return { ok: false, reason: tr('Este navegador não deixa o site guardar o modelo.') };
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-    if (!adapter) return { ok: false, reason: 'O navegador não encontrou uma placa de vídeo compatível.' };
+    if (!adapter) return { ok: false, reason: tr('O navegador não encontrou uma placa de vídeo compatível.') };
     const phone = /android|iphone|ipad|mobile/i.test(navigator.userAgent);
     return { ok: true, phone, f16: adapter.features.has('shader-f16'), name: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' ') };
   })();
@@ -94,15 +95,15 @@ export function stopLocal(reason) {
   loading = null;
   memory = null;
   clearInterval(heating);
-  const error = reason instanceof AiError ? reason : new AiError('parado', 'A IA do aparelho foi desligada.');
+  const error = reason instanceof AiError ? reason : new AiError('parado', tr('A IA do aparelho foi desligada.'));
   for (const reject of [...pending]) reject(error);
   update({ state: 'desligado', progress: 0, text: '', model: null });
 }
 
 const progressText = (p) => {
   const mb = p.text.match(/(\d+)\s*MB/);
-  if (/fetch|param cache/i.test(p.text) && mb) return `Baixando o modelo: ${Number(mb[1]).toLocaleString('pt-BR')} MB`;
-  return 'Abrindo o modelo';
+  if (/fetch|param cache/i.test(p.text) && mb) return tr`Baixando o modelo: ${Number(mb[1]).toLocaleString(locale)} MB`;
+  return tr('Abrindo o modelo');
 };
 
 /**
@@ -111,9 +112,9 @@ const progressText = (p) => {
  */
 async function heat(running) {
   const start = Date.now();
-  update({ text: 'Aquecendo a placa de vídeo' });
+  update({ text: tr('Aquecendo a placa de vídeo') });
   heating = setInterval(() => update({ progress: 0.8 + 0.19 * (1 - Math.exp((start - Date.now()) / 12000)) }), 500);
-  try { await running.chat.completions.create({ messages: [{ role: 'user', content: 'Oi' }], max_tokens: 1 }); } finally { clearInterval(heating); }
+  try { await running.chat.completions.create({ messages: [{ role: 'user', content: tr('Oi') }], max_tokens: 1 }); } finally { clearInterval(heating); }
 }
 
 export function loadLocal(id) {
@@ -121,9 +122,9 @@ export function loadLocal(id) {
   if (status.state === 'pronto' && status.model === model.id) return Promise.resolve(engine);
   if (loading && status.model === model.id) return loading;
   stopLocal();
-  update({ state: 'carregando', progress: 0, text: 'Começando', model: model.id });
+  update({ state: 'carregando', progress: 0, text: tr('Começando'), model: model.id });
   const mine = session;
-  const check = () => { if (mine !== session) throw new AiError('parado', 'A IA do aparelho foi desligada.'); };
+  const check = () => { if (mine !== session) throw new AiError('parado', tr('A IA do aparelho foi desligada.')); };
 
   loading = untilStopped((async () => {
     const gpu = await gpuInfo();
@@ -135,7 +136,7 @@ export function loadLocal(id) {
     // Um worker que não abre fica mudo. Sem isto, a tela esperaria para sempre em 0%.
     worker.onerror = () => {
       if (mine !== session || status.state !== 'carregando') return;
-      const error = new AiError('rede', 'O motor da IA não abriu. Verifique a internet e tente de novo.');
+      const error = new AiError('rede', tr('O motor da IA não abriu. Verifique a internet e tente de novo.'));
       for (const reject of [...pending]) reject(error);
     };
     const starting = new webllm.WebWorkerMLCEngine(worker, {
@@ -164,9 +165,9 @@ export function loadLocal(id) {
 function translate(error) {
   if (error instanceof AiError) return error;
   const message = String(error?.message || error);
-  if (/quota|storage|space/i.test(message)) return new AiError('memoria', 'Faltou espaço no aparelho para guardar o modelo.');
-  if (/fetch|network|load failed/i.test(message)) return new AiError('rede', 'O download do modelo parou. Verifique a internet e tente de novo; ele continua de onde estava.');
-  return new AiError('memoria', 'A placa de vídeo não aguentou este modelo. Feche outros programas pesados ou escolha um serviço na nuvem.');
+  if (/quota|storage|space/i.test(message)) return new AiError('memoria', tr('Faltou espaço no aparelho para guardar o modelo.'));
+  if (/fetch|network|load failed/i.test(message)) return new AiError('rede', tr('O download do modelo parou. Verifique a internet e tente de novo; ele continua de onde estava.'));
+  return new AiError('memoria', tr('A placa de vídeo não aguentou este modelo. Feche outros programas pesados ou escolha um serviço na nuvem.'));
 }
 
 // ---------- memória da conversa ----------
@@ -214,8 +215,8 @@ export function nextTurns(past, { system, state, messages, context, reserve }) {
         ? seen.slice(-count).every((m, i) => same(m, known[known.length - count + i]))
         : !seen.length && spoken(known.at(-1)?.content) === spoken(past.base);
       if (!fits) continue;
-      const note = before.slice(known.length).map((m) => `${m.role === 'user' ? 'Eu' : 'App'}: ${m.content}`).join('\n');
-      const raw = [past.state !== state && state, note && `Enquanto isso, no app:\n${note}`, last.content].filter(Boolean).join('\n\n');
+      const note = before.slice(known.length).map((m) => `${m.role === 'user' ? tr('Eu') : 'App'}: ${m.content}`).join('\n');
+      const raw = [past.state !== state && state, note && tr`Enquanto isso, no app:\n${note}`, last.content].filter(Boolean).join('\n\n');
       const sent = [...past.sent, { ...last, raw }];
       if (size(system) + sent.reduce((total, m) => total + size(m.raw) + 8, 40) > context - reserve) break;
       return { hidden: past.hidden, base: past.base, sent };
@@ -245,7 +246,7 @@ export const localAsk = (request) => queue(() => run(request));
 export const prepareLocal = ({ history, ...request }) => queue(async () => {
   await loadLocal(request.model);
   if (memory) return;
-  await run({ ...request, messages: [...history, { role: 'user', content: 'Oi' }], maxTokens: 1 });
+  await run({ ...request, messages: [...history, { role: 'user', content: tr('Oi') }], maxTokens: 1 });
   memory.hidden = memory.sent.length;
   memory.base = history.at(-1)?.content;
 });
@@ -254,7 +255,7 @@ export const prepareLocal = ({ history, ...request }) => queue(async () => {
 async function run({ model: id, system, state, messages, schema, onText, signal, maxTokens = 500 }) {
   const model = find(id);
   const running = await loadLocal(model.id);
-  if (signal?.aborted) throw new AiError('parado', 'Resposta interrompida.');
+  if (signal?.aborted) throw new AiError('parado', tr('Resposta interrompida.'));
   const stop = () => running.interruptGenerate();
   signal?.addEventListener('abort', stop, { once: true });
   const turns = state == null ? null : nextTurns(memory, { system, state, messages, context: model.context, reserve: maxTokens });
@@ -272,7 +273,7 @@ async function run({ model: id, system, state, messages, schema, onText, signal,
       if (delta) { text += delta; onText?.(delta); }
       if (chunk.choices[0]?.finish_reason === 'length') cut = true;
     }
-    if (signal?.aborted) throw new AiError('parado', 'Resposta interrompida.');
+    if (signal?.aborted) throw new AiError('parado', tr('Resposta interrompida.'));
     if (turns) memory = { ...turns, state, sent: [...turns.sent, { role: 'assistant', content: text, raw: text }] };
     return { text: withoutThinking(text), cut };
   } catch (error) {

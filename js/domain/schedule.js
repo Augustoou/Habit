@@ -3,16 +3,17 @@
 
 import { addDays, toMinutes, today, weekday } from './dates.js';
 import { workoutMinutes } from './workouts.js';
+import { lang, tr } from '../i18n.js';
 
 export const AREAS = {
-  projeto: { label: 'Projeto', effort: 'medio', color: 'azul' },
-  treino: { label: 'Treino', effort: 'pesado', color: 'vermelho' },
-  estudo: { label: 'Estudo', effort: 'medio', color: 'amarelo' },
-  trabalho: { label: 'Trabalho', effort: 'medio', color: 'ciano' },
-  casa: { label: 'Casa', effort: 'leve', color: 'laranja' },
-  saude: { label: 'Saúde', effort: 'leve', color: 'verde' },
-  lazer: { label: 'Lazer', effort: 'leve', color: 'rosa' },
-  outro: { label: 'Outro', effort: 'medio', color: 'violeta' },
+  projeto: { label: tr('Projeto'), effort: 'medio', color: 'azul' },
+  treino: { label: tr('Treino'), effort: 'pesado', color: 'vermelho' },
+  estudo: { label: tr('Estudo'), effort: 'medio', color: 'amarelo' },
+  trabalho: { label: tr('Trabalho'), effort: 'medio', color: 'ciano' },
+  casa: { label: tr('Casa'), effort: 'leve', color: 'laranja' },
+  saude: { label: tr('Saúde'), effort: 'leve', color: 'verde' },
+  lazer: { label: tr('Lazer'), effort: 'leve', color: 'rosa' },
+  outro: { label: tr('Outro'), effort: 'medio', color: 'violeta' },
 };
 
 export const logId = (key, date) => `${key}|${date}`;
@@ -52,7 +53,7 @@ export function occurrences(date, db) {
     list.push({
       key, source: 'workout', id: workout.id, title: workout.name, area: 'treino',
       start: workout.start || null, minutes: workoutMinutes(workout), effort: workout.effort || 'pesado',
-      repeats: true, note: `${workout.exercises.length} exercícios`, color: AREAS.treino.color,
+      repeats: true, note: tr`${workout.exercises.length} exercícios`, color: AREAS.treino.color,
       ratio: session ? 1 : 0, done: Boolean(session), doneAt: session?.finishedAt || null,
       doing: !session && db.sessions.some((s) => s.workoutId === workout.id && s.date === date && !s.finishedAt),
     });
@@ -129,7 +130,9 @@ const EVERY = 'tod[ao]s?(?:\\s+[ao]s?)?|cada';
  * Lê uma tarefa escrita em frase: "ler às 19h por 1h30 toda segunda e quarta".
  * Devolve só o que encontrou; o resto fica com os padrões do formulário.
  */
-export function parseTask(text, base = today()) {
+export const parseTask = (text, base) => (lang === 'en' ? parseEnglish : parsePortuguese)(text, base);
+
+function parsePortuguese(text, base = today()) {
   let rest = ` ${text.trim()} `;
   const found = {};
   const take = (source, handler = () => {}) => {
@@ -208,6 +211,101 @@ export function parseTask(text, base = today()) {
   found.title = title ? title[0].toUpperCase() + title.slice(1) : '';
   return found;
 }
+
+// ---------- a mesma leitura, em inglês ----------
+
+/** ('7', '30', 'pm') -> '19:30'. Sem am nem pm, vale o relógio de 24 horas. */
+export function englishClock(h, m, half = '') {
+  const hour = half ? (+h % 12) + (/^p/i.test(half) ? 12 : 0) : +h;
+  return hour > 23 || (half && +h > 12) || +(m || 0) > 59 ? null : `${String(hour).padStart(2, '0')}:${m || '00'}`;
+}
+
+const ENGLISH_DAYS = [['sun(?:day)?', 0], ['mon(?:day)?', 1], ['tue(?:s(?:day)?)?', 2], ['wed(?:nesday)?', 3], ['thu(?:rs(?:day)?)?', 4], ['fri(?:day)?', 5], ['sat(?:urday)?', 6]];
+const ENGLISH_TIME = '(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?';
+
+/** "read at 7pm for 1h30 every Monday and Wednesday". */
+function parseEnglish(text, base = today()) {
+  let rest = ` ${text.trim()} `;
+  const found = {};
+  const take = (source, handler = () => {}) => {
+    const match = rest.match(word(source));
+    if (!match || handler(match) === false) return false;
+    rest = rest.replace(match[0], ' ');
+    return true;
+  };
+  const setStart = (clock) => {
+    if (found.start || !clock) return false;
+    found.start = clock;
+    return true;
+  };
+  const setMinutes = (total) => {
+    if (found.minutes || !total || total > 960) return false;
+    found.minutes = Math.round(total);
+    return true;
+  };
+
+  // "from 7 to 8:30pm": a metade do dia que falta vem do outro horário.
+  take(`(from\\s+)?${ENGLISH_TIME}\\s*(?:to|until|till|-|–)\\s*${ENGLISH_TIME}`, (m) => {
+    if (!m[1] && !m[4] && !m[7] && !(m[3] && m[6])) return false;
+    const to = toMinutes(englishClock(m[5], m[6], m[7] || (m[4] && +m[5] <= 12 && /^p/i.test(m[4]) && +m[5] % 12 > +m[2] % 12 ? m[4] : m[4] && +m[5] <= 12 && /^a/i.test(m[4]) && +m[5] % 12 > +m[2] % 12 ? m[4] : '')));
+    let from = toMinutes(englishClock(m[2], m[3], m[4] || (+m[2] <= 12 ? m[7] : '')));
+    if (to == null || from == null) return false;
+    if (!m[4] && m[7] && from > to) from = toMinutes(englishClock(m[2], m[3], 'am'));
+    found.start = `${String(Math.floor(from / 60)).padStart(2, '0')}:${String(from % 60).padStart(2, '0')}`;
+    found.minutes = (to - from + 1440) % 1440 || 60;
+    return true;
+  });
+  take('(?:at\\s+)?(?:noon|midday)', () => setStart('12:00'));
+  take('(?:at\\s+)?midnight', () => setStart('00:00'));
+  // "at 5" costuma ser de tarde; de 7 em diante, vale o que está escrito.
+  take(`(?:at|from|around)\\s+${ENGLISH_TIME}`, (m) => setStart(englishClock(m[1], m[2], m[3] || (!m[2] && +m[1] >= 1 && +m[1] <= 6 ? 'pm' : ''))));
+  take('(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)', (m) => setStart(englishClock(m[1], m[2], m[3])));
+  take('(\\d{1,2}):(\\d{2})', (m) => setStart(englishClock(m[1], m[2])));
+
+  take('(?:for\\s+)?(\\d{1,2})h(\\d{2})', (m) => setMinutes(+m[1] * 60 + +m[2]));
+  take('(?:for\\s+)?(\\d{1,2})\\s*(?:h|hrs?|hours?)\\s*(?:and\\s+)?(\\d{1,2})\\s*(?:m|mins?|minutes?)', (m) => setMinutes(+m[1] * 60 + +m[2]));
+  take('(?:for\\s+)?(\\d{1,2})\\s*(?:hours?\\s+)?and\\s+a\\s+half(?:\\s+hours?)?', (m) => setMinutes(+m[1] * 60 + 30));
+  take('(?:for\\s+)?(\\d{1,2}(?:\\.\\d{1,2})?)\\s*(?:h|hrs?|hours?)', (m) => setMinutes(+m[1] * 60));
+  take('(?:for\\s+)?(?:an|one)\\s+hour\\s+and\\s+a\\s+half', () => setMinutes(90));
+  take('(?:for\\s+)?half\\s+an\\s+hour', () => setMinutes(30));
+  take('(?:for\\s+)?(?:an|one)\\s+hour', () => setMinutes(60));
+  take('(?:for\\s+)?(\\d{1,3})\\s*(?:m|mins?|minutes?)', (m) => setMinutes(+m[1]));
+
+  if (take('every\\s?day|each day|daily')) found.days = [0, 1, 2, 3, 4, 5, 6];
+  else if (take('(?:on\\s+|every\\s+)?weekdays?|(?:from\\s+)?mon(?:day)?\\s*(?:to|through|-|–)\\s*fri(?:day)?')) found.days = [1, 2, 3, 4, 5];
+  else if (take('(?:on\\s+|every\\s+)weekends?|weekends')) found.days = [0, 6];
+  else if (take('(?:the\\s+)?day after tomorrow')) found.date = addDays(base, 2);
+  else if (take('tomorrow')) found.date = addDays(base, 1);
+  else if (take('today|tonight')) found.date = base;
+  else {
+    const days = ENGLISH_DAYS.filter(([name]) => word(`${name}s?`).test(rest)).map(([, day]) => day);
+    if (days.length) {
+      const plural = word('(?:sun|mon|tues|wednes|thurs|fri|satur)days').test(rest);
+      if (plural || days.length > 1 || word(`(?:every|each)\\s+(?:${ENGLISH_DAYS.map(([n]) => n).join('|')})`).test(rest)) found.days = days;
+      else found.date = nextDateFor(days[0], base);
+      for (const [name] of ENGLISH_DAYS) while (take(`(?:(?:every|each|on|and|next|this)\\s+)*${name}s?`));
+    }
+  }
+  take('(?:heavy|hard|intense)\\s+effort', () => { found.effort = 'pesado'; });
+  take('(?:light|easy)\\s+effort', () => { found.effort = 'leve'; });
+
+  const area = guessArea(text);
+  if (area) found.area = area;
+  const title = rest.replace(/[\s,;]+/g, ' ').trim().replace(/(?:\s(?:at|on|for|from|and|every|each|to|in|the))+$/i, '').replace(/^(?:and|to)\s/i, '').trim();
+  found.title = title ? title[0].toUpperCase() + title.slice(1) : '';
+  return found;
+}
+
+const ENGLISH_AREAS = {
+  treino: /\b(train|workout|work out|gym|run|swim|lift|yoga|stretch|soccer|football|basketball|bike|cycling|walk)/i,
+  estudo: /\b(stud|class|course|exam|test|review|read|book|english|homework|college|school|essay|learn)/i,
+  projeto: /\b(project|program|cod(?:e|ing)|website|site|app|portfolio|github|deploy)/i,
+  trabalho: /\b(work|meeting|client|report|deliver|freelance|email)/i,
+  casa: /\b(clean|wash|tidy|house|home|grocer|shopping|cook|dishes|laundry|pay|bill)/i,
+  saude: /\b(doctor|dentist|medicine|meds|therapy|meditat|appointment|checkup|sleep)/i,
+  lazer: /\b(play|movie|series|show|friend|relax|rest|music|guitar|party)/i,
+};
+
 const AREA_WORDS = {
   treino: /\b(treinar|treino|academia|muscula|corr(?:er|ida)|pedal|nata[cç]|futebol|alongar|caminh)/i,
   estudo: /\b(estud|aula|curso|prova|revis|ler|leitura|ingl[eê]s|mat[eé]ria|faculdade|escola|tcc)/i,
@@ -219,5 +317,6 @@ const AREA_WORDS = {
 };
 
 export function guessArea(text) {
-  return Object.keys(AREA_WORDS).find((area) => AREA_WORDS[area].test(text)) || null;
+  const words = lang === 'en' ? ENGLISH_AREAS : AREA_WORDS;
+  return Object.keys(words).find((area) => words[area].test(text)) || null;
 }

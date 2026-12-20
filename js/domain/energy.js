@@ -1,13 +1,14 @@
 // Limite diário: a regra que impede o usuário de planejar um dia impossível.
 // Tudo é medido em "minutos de energia": o tempo da tarefa vezes o peso do esforço.
 
+import { tr } from '../i18n.js';
 import { addDays, duration, today, weekday, weekKeys } from './dates.js';
 import { nextDateFor, occurrences } from './schedule.js';
 
 export const EFFORTS = {
-  leve: { label: 'Leve', weight: 0.6, hint: 'ler, organizar, caminhar', color: 'verde' },
-  medio: { label: 'Médio', weight: 1, hint: 'estudar, trabalhar no computador', color: 'amarelo' },
-  pesado: { label: 'Pesado', weight: 1.4, hint: 'treino forte, prova, foco total', color: 'vermelho' },
+  leve: { label: tr('Leve'), weight: 0.6, hint: tr('ler, organizar, caminhar'), color: 'verde' },
+  medio: { label: tr('Médio'), weight: 1, hint: tr('estudar, trabalhar no computador'), color: 'amarelo' },
+  pesado: { label: tr('Pesado'), weight: 1.4, hint: tr('treino forte, prova, foco total'), color: 'vermelho' },
 };
 
 const FULL_DAY = 600; // 10h de energia num dia sem compromisso fixo
@@ -37,14 +38,14 @@ export function capacity(date, db, profile) {
   const fixed = (profile.fixedHours?.[weekday(date)] || 0) * 60;
   const reasons = [];
   let minutes = manual ?? FULL_DAY - fixed * FIXED_WEIGHT;
-  if (!manual && fixed) reasons.push(`${duration(fixed)} de compromisso fixo`);
+  if (!manual && fixed) reasons.push(tr`${duration(fixed)} de compromisso fixo`);
   minutes = Math.max(MIN_DAY, minutes);
 
   const slept = db.sleep.find((s) => s.date === date)?.minutes;
   if (slept != null && slept < 420) {
     const factor = slept < 300 ? 0.7 : slept < 360 ? 0.8 : 0.9;
     minutes *= factor;
-    reasons.push(`noite de ${duration(slept)}`);
+    reasons.push(tr`noite de ${duration(slept)}`);
   }
 
   const heavy = [1, 2, 3].every((n) => {
@@ -54,7 +55,7 @@ export function capacity(date, db, profile) {
   });
   if (heavy) {
     minutes *= 0.85;
-    reasons.push('três dias cheios seguidos');
+    reasons.push(tr('três dias cheios seguidos'));
   }
 
   return { minutes: Math.round(minutes / 5) * 5, reasons };

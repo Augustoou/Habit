@@ -3,6 +3,7 @@
   "short_name": "Habit",
   "description": "Tarefas, treinos, projetos, sono, comida e foguinhos num lugar só, com um limite diário que protege você do burnout.",
   "lang": "pt-BR",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -21,7 +22,6 @@
     { "name": "Conversa", "url": "./#/conversa", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ],
   "screenshots": [
-    { "src": "docs/hoje.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "O dia em barras coloridas" },
-    { "src": "docs/celular-hoje.png", "sizes": "750x1624", "type": "image/png", "form_factor": "narrow", "label": "Hoje, no celular" }
+    { "src": "docs/hoje.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "O dia em barras coloridas" }
   ]
 }

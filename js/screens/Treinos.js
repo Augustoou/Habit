@@ -4,6 +4,7 @@ import { html, cls, num, useState } from '../ui.js';
 import { db, get } from '../store.js';
 import { link } from '../router.js';
 import { MUSCLE_COLORS } from '../colors.js';
+import { lang, tr } from '../i18n.js';
 import { daysText, diffDays, duration, formatDate, relativeDay, today, WEEK_ORDER, WEEKDAYS, WEEKDAYS_SHORT, weekday, weekKeys } from '../domain/dates.js';
 import { trainingRun } from '../domain/energy.js';
 import { lastSets, records, sessionSets, sessionVolume, workoutMinutes } from '../domain/workouts.js';
@@ -25,18 +26,18 @@ export default function Treinos({ route }) {
 }
 
 const icon = html`<${Tile} icon="treinos" size=${46} />`;
-const active = () => db().workouts.filter((w) => !w.archived).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+const active = () => db().workouts.filter((w) => !w.archived).sort((a, b) => a.name.localeCompare(b.name));
 const finished = () => db().sessions.filter((s) => s.finishedAt).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
 const names = (workout) => workout.exercises.map((e) => e.name).join(', ');
-const summary = (workout) => `${workout.exercises.length === 1 ? '1 exercício' : `${workout.exercises.length} exercícios`}, ${duration(workoutMinutes(workout))}${workout.start ? `, às ${workout.start}` : ''}`;
+const summary = (workout) => `${workout.exercises.length === 1 ? tr('1 exercício') : tr`${workout.exercises.length} exercícios`}, ${duration(workoutMinutes(workout))}${workout.start ? tr`, às ${workout.start}` : ''}`;
 
 function List() {
   const list = active();
   if (!list.length) {
     return html`<${Page} title="Treinos" icon=${icon}>
       <${Empty} icon="treinos" title="Monte a sua primeira ficha" action=${html`<div class="row">
-        <a class="btn" href=${link('treinos', 'importar')}>Enviar ficha</a>
-        <a class="btn line" href=${link('treinos', 'nova')}>Montar do zero</a>
+        <a class="btn" href=${link(tr('treinos'), 'importar')}>Enviar ficha</a>
+        <a class="btn line" href=${link(tr('treinos'), 'nova')}>Montar do zero</a>
       </div>`}>Mande a ficha da academia em foto, PDF ou texto e o Habit monta os exercícios. Você também pode escrever do zero.<//>
     <//>`;
   }
@@ -47,8 +48,8 @@ function List() {
   const loose = list.filter((w) => !w.days?.length);
 
   return html`<${Page} title="Treinos" icon=${icon} side=${html`<${History} list=${list} />`} actions=${html`
-    <a class="btn line" href=${link('treinos', 'importar')}>Enviar ficha</a>
-    <a class="btn" href=${link('treinos', 'nova')}><${Icon} name="novo" size=${20} />Nova ficha</a>`}>
+    <a class="btn line" href=${link(tr('treinos'), 'importar')}>Enviar ficha</a>
+    <a class="btn" href=${link(tr('treinos'), 'nova')}><${Icon} name="novo" size=${20} />Nova ficha</a>`}>
     <${Today} list=${list} />
     <section class="section">
       <h2 class="h2">Sua semana</h2>
@@ -58,13 +59,13 @@ function List() {
         <span class="week-day" title=${WEEKDAYS[day]}>${WEEKDAYS_SHORT[day]}</span>
         ${todays.length ? html`<div class="stack-s grow">${todays.map((w) => {
       const done = doneOn(w, keys[i]);
-      return html`<a key=${w.id} class=${cls('week-card', done && 'is-done')} href=${link('treinos', w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span>${done && html`<${Icon} name="ok" />`}</a>`;
+      return html`<a key=${w.id} class=${cls('week-card', done && 'is-done')} href=${link(tr('treinos'), w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span>${done && html`<${Icon} name="ok" />`}</a>`;
     })}</div>` : html`<span class="week-rest">Descanso</span>`}
       </li>`;
   })}</ol>
     </section>
     ${loose.length > 0 && html`<section class="section"><h2 class="h2">Sem dia marcado</h2>
-      <div class="stack-s">${loose.map((w) => html`<a key=${w.id} class="week-card" href=${link('treinos', w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span></a>`)}</div></section>`}
+      <div class="stack-s">${loose.map((w) => html`<a key=${w.id} class="week-card" href=${link(tr('treinos'), w.id)}><span class="grow"><b>${w.name}</b><span>${summary(w)}</span></span></a>`)}</div></section>`}
   <//>`;
 }
 
@@ -81,16 +82,16 @@ function Today({ list }) {
   if (!todays.length) {
     const next = [1, 2, 3, 4, 5, 6].map((n) => (now + n) % 7).find((day) => list.some((w) => w.days?.includes(day)));
     if (next == null) return rest || null;
-    const titles = list.filter((w) => w.days?.includes(next)).map((w) => w.name).join(' e ');
-    return html`<${Panel} icon="treinos" title="Hoje é descanso"><p>O próximo treino é ${titles}, ${next === (now + 1) % 7 ? 'amanhã' : `${next % 6 ? 'na' : 'no'} ${WEEKDAYS[next]}`}.</p>${rest}<//>`;
+    const titles = list.filter((w) => w.days?.includes(next)).map((w) => w.name).join(tr(' e '));
+    return html`<${Panel} icon="treinos" title="Hoje é descanso"><p>O próximo treino é ${titles}, ${next === (now + 1) % 7 ? 'amanhã' : lang === 'en' ? `on ${WEEKDAYS[next]}` : `${next % 6 ? 'na' : 'no'} ${WEEKDAYS[next]}`}.</p>${rest}<//>`;
   }
   return todays.map((w) => {
     const session = db().sessions.find((s) => s.workoutId === w.id && s.date === today() && s.finishedAt);
     if (session) {
       const volume = sessionVolume(session);
-      return html`<${Panel} key=${w.id} color="verde" solid=${true} icon="ok" title=${w.name} note="feito hoje"><p>${sessionSets(session)} séries${volume ? ` e ${num(volume)} kg levantados no total` : ''}. Agora coma bem e durma cedo.</p><//>`;
+      return html`<${Panel} key=${w.id} color="verde" solid=${true} icon="ok" title=${w.name} note="feito hoje"><p>${sessionSets(session)} séries${volume ? tr` e ${num(volume)} kg levantados no total` : ''}. Agora coma bem e durma cedo.</p><//>`;
     }
-    return html`<${Panel} key=${w.id} solid=${true} icon="treinos" title=${w.name} note=${`hoje${w.start ? `, às ${w.start}` : ''}`}>
+    return html`<${Panel} key=${w.id} solid=${true} icon="treinos" title=${w.name} note=${`hoje${w.start ? tr`, às ${w.start}` : ''}`}>
       <p>${names(w)}.</p>
       <div class="row"><a class="btn" href=${link('treinar', w.id)}><${Icon} name="tocar" size=${20} />Começar treino</a><span>${duration(workoutMinutes(w))}</span></div>
       ${rest}
@@ -106,9 +107,9 @@ function History({ list }) {
   const planned = Math.max(week.length, list.reduce((sum, w) => sum + (w.days?.length || 0), 0));
 
   return html`
-    <${Panel} title="Esta semana" note=${`${week.length} de ${planned} ${planned === 1 ? 'treino' : 'treinos'}`}>
-      <${SegBar} height=${20} label=${`${week.length} de ${planned} treinos feitos`} parts=${Array.from({ length: planned }, (_, i) => ({ key: i, size: 1, fill: i < week.length ? 1 : 0 }))} />
-      <p>${volume ? `Você levantou ${num(volume)} kg no total.` : sessions.length ? 'O primeiro treino da semana começa a contagem.' : 'Os treinos concluídos aparecem aqui, com a carga total, os recordes e a evolução de cada exercício.'}</p>
+    <${Panel} title="Esta semana" note=${tr`${week.length} de ${planned} ${planned === 1 ? tr('treino') : tr('treinos')}`}>
+      <${SegBar} height=${20} label=${tr`${week.length} de ${planned} treinos feitos`} parts=${Array.from({ length: planned }, (_, i) => ({ key: i, size: 1, fill: i < week.length ? 1 : 0 }))} />
+      <p>${volume ? tr`Você levantou ${num(volume)} kg no total.` : sessions.length ? tr('O primeiro treino da semana começa a contagem.') : tr('Os treinos concluídos aparecem aqui, com a carga total, os recordes e a evolução de cada exercício.')}</p>
     <//>
     <${Panel} plain=${true} title="Séries por músculo na semana"><${Muscles} exercises=${list.flatMap((w) => w.exercises.map((e) => ({ ...e, sets: e.sets * (w.days?.length || 0) }))).filter((e) => e.sets)} /><//>
     ${sessions.length > 0 && html`
@@ -140,7 +141,7 @@ function Progress({ sessions }) {
   const chosen = options.includes(name) ? name : options[0];
   return html`<${Panel} plain=${true} title="Evolução de carga">
     <${Select} value=${chosen} onChange=${setName} options=${options.map((n) => [n, n])} />
-    <${LineChart} points=${loads[chosen]} unit="kg" label=${`Maior carga em ${chosen}`} />
+    <${LineChart} points=${loads[chosen]} unit="kg" label=${tr`Maior carga em ${chosen}`} />
   <//>`;
 }
 
@@ -149,7 +150,7 @@ function Muscles({ exercises }) {
   const sets = {};
   for (const e of exercises) sets[e.group || 'Outros'] = (sets[e.group || 'Outros'] || 0) + (e.sets || 0);
   const rows = Object.entries(sets).sort((a, b) => b[1] - a[1]);
-  return html`<ul class="muscles">${rows.map(([name, count]) => html`<li key=${name} data-c=${MUSCLE_COLORS[name] || 'cinza'}><span>${name}</span><${Bar} value=${(count / rows[0][1]) * 100} height=${14} label=${`${name}: ${count} séries`} /><b>${count}</b></li>`)}</ul>`;
+  return html`<ul class="muscles">${rows.map(([name, count]) => html`<li key=${name} data-c=${MUSCLE_COLORS[name] || 'cinza'}><span>${tr(name)}</span><${Bar} value=${(count / rows[0][1]) * 100} height=${14} label=${tr`${tr(name)}: ${count} séries`} /><b>${count}</b></li>`)}</ul>`;
 }
 
 function Detail({ workout }) {
@@ -158,12 +159,12 @@ function Detail({ workout }) {
   const mine = finished().filter((s) => s.workoutId === workout.id);
   const count = mine.length;
   const volumes = [...mine].reverse().map((s) => ({ date: s.date, value: sessionVolume(s) })).filter((p) => p.value > 0);
-  const lead = `${workout.days?.length ? `Treino de ${daysText(workout.days).replace(/^de /, '')}${workout.start ? `, às ${workout.start}` : ''}. ` : ''}Leva cerca de ${duration(workoutMinutes(workout))}.${count ? ` Você já fez ${count === 1 ? 'uma vez' : `${count} vezes`}.` : ''}`;
-  return html`<${Page} title=${workout.name} icon=${icon} lead=${lead} back=${[link('treinos'), 'Treinos']} actions=${html`
-      <a class="btn line" href=${link('treinos', workout.id, 'editar')}>Editar</a>
+  const lead = tr`${workout.days?.length ? tr`Treino de ${daysText(workout.days).replace(/^de /, '')}${workout.start ? tr`, às ${workout.start}` : ''}. ` : ''}Leva cerca de ${duration(workoutMinutes(workout))}.${count ? tr` Você já fez ${count === 1 ? tr('uma vez') : tr`${count} vezes`}.` : ''}`;
+  return html`<${Page} title=${workout.name} icon=${icon} lead=${lead} back=${[link(tr('treinos')), tr('Treinos')]} actions=${html`
+      <a class="btn line" href=${link(tr('treinos'), workout.id, 'editar')}>Editar</a>
       <a class="btn" href=${link('treinar', workout.id)}><${Icon} name="tocar" size=${20} />Começar treino</a>`} side=${html`
       <${Panel} plain=${true} title="Séries por músculo"><${Muscles} exercises=${workout.exercises} /><//>
-      ${volumes.length >= 2 && html`<${Panel} plain=${true} title="Carga total por treino"><${LineChart} points=${volumes} unit="kg" label=${`Carga total em ${workout.name}`} /><//>`}`}>
+      ${volumes.length >= 2 && html`<${Panel} plain=${true} title="Carga total por treino"><${LineChart} points=${volumes} unit="kg" label=${tr`Carga total em ${workout.name}`} /><//>`}`}>
     <ol class="exercises">
       ${workout.exercises.map((e, i) => {
     const last = lastSets(e.name, sessions);
@@ -178,8 +179,8 @@ function Detail({ workout }) {
           ${expanded && html`<div class="exercise-body">
             <${Gallery} items=${e.media} name=${e.name} />
             ${e.note && html`<p>${e.note}</p>`}
-            <p class="mute">${last ? `Última vez, ${formatDate(last.date)}: ${last.sets.map((s) => (s.load ? `${num(s.load, 1)} kg x ${s.reps}` : s.reps)).join(', ')}.` : 'Você ainda não registrou este exercício.'}</p>
-            ${!e.media?.length && html`<p class="small mute">Sem foto nem vídeo. Dá para adicionar em <a href=${link('treinos', workout.id, 'editar')}>Editar</a>, até com link do YouTube.</p>`}
+            <p class="mute">${last ? tr`Última vez, ${formatDate(last.date)}: ${last.sets.map((s) => (s.load ? `${num(s.load, 1)} kg x ${s.reps}` : s.reps)).join(', ')}.` : tr('Você ainda não registrou este exercício.')}</p>
+            ${!e.media?.length && html`<p class="small mute">Sem foto nem vídeo. Dá para adicionar em <a href=${link(tr('treinos'), workout.id, 'editar')}>Editar</a>, até com link do YouTube.</p>`}
           </div>`}
         </li>`;
   })}

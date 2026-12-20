@@ -1,5 +1,6 @@
 // Início do app: abre o banco, escolhe a tela pela rota e redesenha quando os dados mudam.
 
+import { tr } from './i18n.js';
 import { html, render, useEffect, useErrorBoundary, useLayoutEffect, useReducer, useState, toast } from './ui.js';
 import { openStore, profile, subscribe } from './store.js';
 import { go, link, useRoute } from './router.js';
@@ -68,7 +69,7 @@ function App() {
   applyTheme(name);
 
   const lost = Boolean(account()?.lost);
-  useEffect(() => { if (lost && !entering) toast('O acesso à sua conta venceu neste aparelho.', { action: 'Entrar', onAction: () => go('ajustes', 'conta') }); }, [lost]);
+  useEffect(() => { if (lost && !entering) toast(tr('O acesso à sua conta venceu neste aparelho.'), { action: tr('Entrar'), onAction: () => go('ajustes', 'conta') }); }, [lost]);
 
   // Com a tela trocada, o leitor de tela precisa saber onde está.
   useEffect(() => { document.getElementById('conteudo')?.focus({ preventScroll: true }); }, [name, route.id]);
@@ -85,12 +86,12 @@ function App() {
     <${ToastHost} />`;
 }
 
-document.addEventListener('habit:save-error', () => toast('Não consegui salvar. Verifique o espaço livre do aparelho.'));
+document.addEventListener('habit:save-error', () => toast(tr('Não consegui salvar. Verifique o espaço livre do aparelho.')));
 
 async function start() {
   const root = document.getElementById('app');
   document.addEventListener('habit:blocked', () => {
-    root.innerHTML = '<main class="page"><h1 class="title">Feche as outras abas do Habit</h1><p class="measure">Uma aba antiga está impedindo a atualização. Assim que ela fechar, o Habit abre aqui sozinho.</p></main>';
+    root.innerHTML = tr('<main class="page"><h1 class="title">Feche as outras abas do Habit</h1><p class="measure">Uma aba antiga está impedindo a atualização. Assim que ela fechar, o Habit abre aqui sozinho.</p></main>');
   });
   try {
     await openStore();
@@ -98,7 +99,7 @@ async function start() {
     render(html`<${App} />`, root);
   } catch (error) {
     console.error(error);
-    root.innerHTML = '<main class="page"><h1 class="title">O Habit não abriu</h1><p class="measure">O navegador bloqueou o armazenamento local. Isso acontece em janelas anônimas e com cookies desligados. Abra numa janela normal e tente de novo.</p></main>';
+    root.innerHTML = tr('<main class="page"><h1 class="title">O Habit não abriu</h1><p class="measure">O navegador bloqueou o armazenamento local. Isso acontece em janelas anônimas e com cookies desligados. Abra numa janela normal e tente de novo.</p></main>');
     return;
   }
   import('./services/reminders.js').then((m) => m.startReminders()).catch(() => {});

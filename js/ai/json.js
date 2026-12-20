@@ -1,6 +1,7 @@
 // Lê o JSON que um modelo devolveu, mesmo com texto em volta, e confere cada campo.
 // Nada que vem de um modelo entra no app sem passar por aqui.
 
+import { tr } from '../i18n.js';
 import { findExercise, guessGroup } from '../domain/workouts.js';
 
 /** Alguns modelos abertos escrevem o raciocínio entre <think>. Isso não é para o usuário. */
@@ -40,7 +41,7 @@ export function cleanSheets(raw) {
   const list = Array.isArray(raw) ? raw : raw?.fichas || (raw?.exercicios ? [raw] : null);
   if (!Array.isArray(list)) return [];
   return list.map((sheet, i) => ({
-    name: words(sheet?.nome, 60) || `Treino ${String.fromCharCode(65 + i)}`,
+    name: words(sheet?.nome, 60) || tr`Treino ${String.fromCharCode(65 + i)}`,
     days: [...new Set((Array.isArray(sheet?.dias) ? sheet.dias : []).map(Number).filter((d) => d >= 0 && d <= 6))],
     exercises: (Array.isArray(sheet?.exercicios) ? sheet.exercicios : []).map((e) => {
       const name = words(e?.nome, 80);

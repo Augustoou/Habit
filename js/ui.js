@@ -3,8 +3,17 @@
 import { createPortal, Fragment, h, render } from '../vendor/preact.mjs';
 import { useCallback, useEffect, useErrorBoundary, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from '../vendor/hooks.mjs';
 import htm from '../vendor/htm.mjs';
+import { lang, locale, translateHtml } from './i18n.js';
 
-export const html = htm.bind(h);
+const draw = htm.bind(h);
+const drawn = new WeakMap();
+
+/** Desenha a tela. Fora do português, os textos fixos passam antes pela tradução. */
+export const html = lang === 'pt' ? draw : (strings, ...values) => {
+  if (!drawn.has(strings)) drawn.set(strings, translateHtml(strings));
+  const { strings: text, order } = drawn.get(strings);
+  return draw(text, ...order.map((i) => values[i]));
+};
 export { createPortal, Fragment, render, useCallback, useEffect, useErrorBoundary, useId, useLayoutEffect, useMemo, useReducer, useRef, useState };
 
 export const cls = (...names) => names.filter(Boolean).join(' ');
@@ -12,11 +21,11 @@ export const cls = (...names) => names.filter(Boolean).join(' ');
 /** 'ontem' -> 'Ontem' */
 export const upper = (text) => text[0].toUpperCase() + text.slice(1);
 
-export const num = (value, digits = 0) => Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: digits });
+export const num = (value, digits = 0) => Number(value || 0).toLocaleString(locale, { maximumFractionDigits: digits });
 
-/** Lê número digitado à brasileira: '78,5' -> 78.5 */
+/** Lê o número como a pessoa escreve: '78,5' -> 78.5. Em inglês, a vírgula separa os milhares. */
 export const readNumber = (text) => {
-  const value = parseFloat(String(text).replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
+  const value = parseFloat(String(text).replace(lang === 'pt' ? /\.(?=\d{3}(?:\D|$))/g : /,(?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
   return Number.isFinite(value) ? value : null;
 };
 

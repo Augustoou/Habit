@@ -1,57 +1,58 @@
 // Projetos: divide em etapas, estima horas e prevê a data de término.
 // A previsão se corrige sozinha com o ritmo real: quem rende 60% do planejado vê a data andar.
 
+import { tr } from '../i18n.js';
 import { addDays, today, weekday } from './dates.js';
 import { plain } from './workouts.js';
 
 export const SIZES = {
-  pequeno: { label: 'Pequeno', hint: 'alguns dias', hours: 12 },
-  medio: { label: 'Médio', hint: 'algumas semanas', hours: 45 },
-  grande: { label: 'Grande', hint: 'meses', hours: 140 },
+  pequeno: { label: tr('Pequeno'), hint: tr('alguns dias'), hours: 12 },
+  medio: { label: tr('Médio'), hint: tr('algumas semanas'), hours: 45 },
+  grande: { label: tr('Grande'), hint: tr('meses'), hours: 140 },
 };
 
 export const SKILLS = {
-  nunca: { label: 'Nunca fiz', factor: 1.9 },
-  pouco: { label: 'Já fiz parecido', factor: 1.3 },
-  muito: { label: 'Faço sempre', factor: 0.9 },
+  nunca: { label: tr('Nunca fiz'), factor: 1.9 },
+  pouco: { label: tr('Já fiz parecido'), factor: 1.3 },
+  muito: { label: tr('Faço sempre'), factor: 0.9 },
 };
 
 const TEMPLATES = {
   jogo: {
-    match: /\b(jogo|game|roblox|unity|godot|unreal|rpg)\b/,
-    steps: [['Definir a mecânica principal', 0.08], ['Fazer um protótipo jogável', 0.2], ['Criar arte e sons', 0.2], ['Montar as fases', 0.22], ['Menus, pontuação e salvamento', 0.12], ['Testar com outras pessoas e ajustar', 0.12], ['Publicar', 0.06]],
+    match: /\b(jogo|game|roblox|unity|godot|unreal|rpg|platformer)\b/,
+    steps: [[tr('Definir a mecânica principal'), 0.08], [tr('Fazer um protótipo jogável'), 0.2], [tr('Criar arte e sons'), 0.2], [tr('Montar as fases'), 0.22], [tr('Menus, pontuação e salvamento'), 0.12], [tr('Testar com outras pessoas e ajustar'), 0.12], [tr('Publicar'), 0.06]],
   },
   aplicativo: {
     match: /\b(app|aplicativo|android|ios|mobile|flutter|react native)\b/,
-    steps: [['Definir telas e funções', 0.08], ['Desenhar as telas', 0.14], ['Preparar o ambiente e rodar um teste', 0.06], ['Montar as telas', 0.24], ['Programar dados e lógica', 0.24], ['Testar em celulares de verdade', 0.14], ['Publicar', 0.1]],
+    steps: [[tr('Definir telas e funções'), 0.08], [tr('Desenhar as telas'), 0.14], [tr('Preparar o ambiente e rodar um teste'), 0.06], [tr('Montar as telas'), 0.24], [tr('Programar dados e lógica'), 0.24], [tr('Testar em celulares de verdade'), 0.14], [tr('Publicar'), 0.1]],
   },
   site: {
-    match: /\b(site|website|pagina|landing|portfolio|blog|loja virtual|e ?commerce)\b/,
-    steps: [['Definir páginas e conteúdo', 0.08], ['Desenhar as telas', 0.14], ['Montar a estrutura em HTML e CSS', 0.24], ['Programar as interações', 0.24], ['Ajustar para celular', 0.12], ['Testar e corrigir', 0.1], ['Publicar', 0.08]],
+    match: /\b(site|website|pagina|landing|portfolio|blog|loja virtual|e ?commerce|web ?page|online store)\b/,
+    steps: [[tr('Definir páginas e conteúdo'), 0.08], [tr('Desenhar as telas'), 0.14], [tr('Montar a estrutura em HTML e CSS'), 0.24], [tr('Programar as interações'), 0.24], [tr('Ajustar para celular'), 0.12], [tr('Testar e corrigir'), 0.1], [tr('Publicar'), 0.08]],
   },
   programa: {
-    match: /\b(programa|software|sistema|script|codigo|bot|api|algoritmo|compilador|python|java|javascript|rust|calculadora|em c|linguagem c|c\+\+)\b/,
-    steps: [['Definir o que o programa faz', 0.06], ['Preparar o ambiente e compilar um teste', 0.06], ['Estudar o que falta saber', 0.16], ['Fazer a parte principal funcionar', 0.27], ['Completar as outras funções', 0.2], ['Testar e corrigir erros', 0.15], ['Escrever o README e publicar', 0.1]],
+    match: /\b(programa|software|sistema|script|codigo|bot|api|algoritmo|compilador|python|java|javascript|rust|calculadora|em c|linguagem c|program|system|code|algorithm|compiler|calculator|in c|c language|c\+\+)\b/,
+    steps: [[tr('Definir o que o programa faz'), 0.06], [tr('Preparar o ambiente e compilar um teste'), 0.06], [tr('Estudar o que falta saber'), 0.16], [tr('Fazer a parte principal funcionar'), 0.27], [tr('Completar as outras funções'), 0.2], [tr('Testar e corrigir erros'), 0.15], [tr('Escrever o README e publicar'), 0.1]],
   },
   escrita: {
-    match: /\b(tcc|livro|artigo|monografia|redacao|escrever|texto|conto|roteiro|ebook)\b/,
-    steps: [['Definir tema e roteiro', 0.08], ['Pesquisar e anotar fontes', 0.22], ['Escrever o primeiro rascunho', 0.34], ['Revisar e reescrever', 0.2], ['Formatar e conferir referências', 0.1], ['Entregar', 0.06]],
+    match: /\b(tcc|livro|artigo|monografia|redacao|escrever|texto|conto|roteiro|ebook|thesis|book|article|paper|essay|write|writing|novel|story|screenplay)\b/,
+    steps: [[tr('Definir tema e roteiro'), 0.08], [tr('Pesquisar e anotar fontes'), 0.22], [tr('Escrever o primeiro rascunho'), 0.34], [tr('Revisar e reescrever'), 0.2], [tr('Formatar e conferir referências'), 0.1], [tr('Entregar'), 0.06]],
   },
   estudo: {
-    match: /\b(estudar|aprender|curso|prova|concurso|vestibular|enem|certificacao|ingles|idioma|matematica)\b/,
-    steps: [['Listar os assuntos', 0.04], ['Estudar a base', 0.26], ['Fazer exercícios da base', 0.2], ['Estudar a parte avançada', 0.22], ['Fazer simulados ou projetos de treino', 0.18], ['Revisar os erros', 0.1]],
+    match: /\b(estudar|aprender|curso|prova|concurso|vestibular|enem|certificacao|ingles|idioma|matematica|study|learn|course|exam|test prep|certification|english|language|math)\b/,
+    steps: [[tr('Listar os assuntos'), 0.04], [tr('Estudar a base'), 0.26], [tr('Fazer exercícios da base'), 0.2], [tr('Estudar a parte avançada'), 0.22], [tr('Fazer simulados ou projetos de treino'), 0.18], [tr('Revisar os erros'), 0.1]],
   },
   criacao: {
-    match: /\b(video|musica|desenho|design|arte|ilustracao|animacao|podcast|fotografia|logo|pintura|album)\b/,
-    steps: [['Juntar referências', 0.08], ['Rascunhar', 0.16], ['Produzir a primeira versão', 0.34], ['Refinar', 0.24], ['Mostrar para alguém de fora', 0.08], ['Finalizar e publicar', 0.1]],
+    match: /\b(video|musica|desenho|design|arte|ilustracao|animacao|podcast|fotografia|logo|pintura|album|music|song|drawing|art|illustration|animation|photography|painting)\b/,
+    steps: [[tr('Juntar referências'), 0.08], [tr('Rascunhar'), 0.16], [tr('Produzir a primeira versão'), 0.34], [tr('Refinar'), 0.24], [tr('Mostrar para alguém de fora'), 0.08], [tr('Finalizar e publicar'), 0.1]],
   },
   casa: {
-    match: /\b(reformar?|pintar|movel|moveis|jardim|organizar|arrumar|montar|construir|consertar|conserto|marcenaria)\b/,
-    steps: [['Medir e listar o que precisa', 0.1], ['Orçar e comprar', 0.18], ['Preparar o espaço', 0.14], ['Executar', 0.4], ['Fazer o acabamento', 0.12], ['Limpar e conferir', 0.06]],
+    match: /\b(reformar?|pintar|movel|moveis|jardim|organizar|arrumar|montar|construir|consertar|conserto|marcenaria|renovate|paint|furniture|garden|organize|tidy|build|fix|repair|woodworking)\b/,
+    steps: [[tr('Medir e listar o que precisa'), 0.1], [tr('Orçar e comprar'), 0.18], [tr('Preparar o espaço'), 0.14], [tr('Executar'), 0.4], [tr('Fazer o acabamento'), 0.12], [tr('Limpar e conferir'), 0.06]],
   },
   outro: {
     match: /./,
-    steps: [['Definir o resultado final', 0.08], ['Levantar o que falta saber', 0.14], ['Fazer a primeira parte', 0.26], ['Fazer o restante', 0.3], ['Revisar e corrigir', 0.14], ['Finalizar', 0.08]],
+    steps: [[tr('Definir o resultado final'), 0.08], [tr('Levantar o que falta saber'), 0.14], [tr('Fazer a primeira parte'), 0.26], [tr('Fazer o restante'), 0.3], [tr('Revisar e corrigir'), 0.14], [tr('Finalizar'), 0.08]],
   },
 };
 
@@ -68,15 +69,15 @@ export function estimateLocal({ name, description = '', size = 'medio', skill = 
   const type = projectType(text);
   const total = SIZES[size].hours * SKILLS[skill].factor;
   const steps = TEMPLATES[type].steps.map(([title, share]) => ({ name: title, hours: half(total * share) }));
-  if (type === 'programa' && /(^|\s)(em|linguagem|de)\s+c(\s|$|,|\.)/i.test(` ${text} `)) {
-    steps[2].name = 'Estudar ponteiros, structs e arquivos em C';
+  if (type === 'programa' && /(^|\s)(em|linguagem|de|in)\s+c(\s|$|,|\.)/i.test(` ${text} `)) {
+    steps[2].name = tr('Estudar ponteiros, structs e arquivos em C');
   }
   return {
     steps,
     note: {
-      nunca: 'Como é a sua primeira vez, reservei quase o dobro do tempo para aprender e refazer.',
-      pouco: 'Deixei uma folga de 30% para imprevistos, porque você já fez algo parecido.',
-      muito: 'Como você faz isso sempre, a estimativa ficou enxuta.',
+      nunca: tr('Como é a sua primeira vez, reservei quase o dobro do tempo para aprender e refazer.'),
+      pouco: tr('Deixei uma folga de 30% para imprevistos, porque você já fez algo parecido.'),
+      muito: tr('Como você faz isso sempre, a estimativa ficou enxuta.'),
     }[skill],
     source: 'local',
   };

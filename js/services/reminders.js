@@ -1,6 +1,7 @@
 // Avisos na hora das tarefas, de dormir e do foguinho que falta. Sem servidor, eles só
 // funcionam com o Habit aberto, mesmo que em segundo plano. A tela de Ajustes diz isso.
 
+import { tr } from '../i18n.js';
 import { db, device, profile, saveDevice } from '../store.js';
 import { duration, toClock, today } from '../domain/dates.js';
 import { occurrences } from '../domain/schedule.js';
@@ -26,12 +27,12 @@ async function notify(title, body, route) {
 /** Avisos que caem neste minuto: [[chave, título, texto, rota]]. Conta pura, para poder testar. */
 export function dueAt(clock, date, data, me) {
   const list = occurrences(date, data).filter((o) => !o.done && o.start === clock)
-    .map((o) => [o.key, o.title, `Agora, ${duration(o.minutes)}.`, o.source === 'workout' ? `#/treinar/${o.id}` : '#/hoje']);
-  if (clock === me.bed) list.push(['dormir', 'Hora de dormir', `Para acordar bem às ${me.wake}.`, '#/sono']);
+    .map((o) => [o.key, o.title, tr`Agora, ${duration(o.minutes)}.`, o.source === 'workout' ? `#/treinar/${o.id}` : '#/hoje']);
+  if (clock === me.bed) list.push(['dormir', tr('Hora de dormir'), tr`Para acordar bem às ${me.wake}.`, '#/sono']);
   if (clock === '20:00') {
     const goals = dailyGoals(data, me, date);
     const open = data.streaks.filter((s) => s.kind === 'habito' && dayStatus(s, date, data, goals) === 'pending');
-    if (open.length) list.push(['foguinhos', open.length === 1 ? `Falta o de hoje: ${open[0].name}` : `Faltam ${open.length} foguinhos hoje`, 'Ainda dá tempo de manter a chama acesa.', '#/foguinhos']);
+    if (open.length) list.push(['foguinhos', open.length === 1 ? tr`Falta o de hoje: ${open[0].name}` : tr`Faltam ${open.length} foguinhos hoje`, tr('Ainda dá tempo de manter a chama acesa.'), '#/foguinhos']);
   }
   return list;
 }

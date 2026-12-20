@@ -1,5 +1,6 @@
 // Painel que abre por cima da tela, caixa de confirmação e avisos rápidos.
 
+import { tr } from '../i18n.js';
 import { html, cls, createPortal, useBus, useEffect, useId, useRef, useState } from '../ui.js';
 import { Icon } from './Icon.js';
 
@@ -41,8 +42,8 @@ export function ConfirmHost() {
     <h2 class="h2">${ask.title}</h2>
     ${ask.text && html`<p>${ask.text}</p>`}
     <div class="row">
-      <button class="btn" onClick=${() => answer(true)}>${ask.confirm || 'Confirmar'}</button>
-      <button class="btn line" autofocus onClick=${() => answer(false)}>${ask.cancel || 'Cancelar'}</button>
+      <button class="btn" onClick=${() => answer(true)}>${ask.confirm || tr('Confirmar')}</button>
+      <button class="btn line" autofocus onClick=${() => answer(false)}>${ask.cancel || tr('Cancelar')}</button>
     </div>
   </dialog>`, document.getElementById('layers'));
 }

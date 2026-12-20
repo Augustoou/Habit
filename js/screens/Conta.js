@@ -1,5 +1,6 @@
 // Conta: criar, entrar, recuperar a senha, ver se está tudo salvo, sair e excluir.
 
+import { tr } from '../i18n.js';
 import { html, confirmBox, num, toast, useEffect, useNow, useReducer, useState } from '../ui.js';
 import { db } from '../store.js';
 import { link } from '../router.js';
@@ -13,7 +14,7 @@ import { Sheet } from '../components/Sheet.js';
 
 export default function Conta() {
   const me = account();
-  return html`<${Page} title="Sua conta" icon=${html`<${Tile} color="azul" icon="nuvem" size=${46} />`} back=${[link('ajustes'), 'Ajustes']} side=${html`<${What} />`}>
+  return html`<${Page} title="Sua conta" icon=${html`<${Tile} color="azul" icon="nuvem" size=${46} />`} back=${[link('ajustes'), tr('Ajustes')]} side=${html`<${What} />`}>
     ${me && !me.lost ? html`<${Signed} me=${me} />` : html`<${AccountForm} />`}
   <//>`;
 }
@@ -36,37 +37,37 @@ export function AccountForm({ onDone }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (create && password.length < 8) { setState({ error: 'Use uma senha com pelo menos 8 caracteres.' }); return; }
-    setState({ busy: create ? 'Criando a conta' : 'Trazendo os seus dados' });
+    if (create && password.length < 8) { setState({ error: tr('Use uma senha com pelo menos 8 caracteres.') }); return; }
+    setState({ busy: create ? tr('Criando a conta') : tr('Trazendo os seus dados') });
     try {
       await enter({ email, password, create, join: create || join });
-      toast(create ? 'Conta criada. Agora tudo fica salvo nela.' : 'Pronto, tudo da sua conta está aqui.');
+      toast(create ? tr('Conta criada. Agora tudo fica salvo nela.') : tr('Pronto, tudo da sua conta está aqui.'));
       onDone?.();
     } catch (error) { setState({ error: error.message }); }
   };
   const forgot = async () => {
-    if (!email.includes('@')) { setState({ error: 'Escreva o seu email acima e toque de novo em Esqueci a senha.' }); return; }
-    setState({ busy: 'Pedindo o email' });
+    if (!email.includes('@')) { setState({ error: tr('Escreva o seu email acima e toque de novo em Esqueci a senha.') }); return; }
+    setState({ busy: tr('Pedindo o email') });
     try {
       await sendReset(email);
-      setState({ info: `Se existe uma conta com ${email.trim()}, o link para trocar a senha chega em alguns minutos. Olhe também a caixa de spam.` });
+      setState({ info: tr`Se existe uma conta com ${email.trim()}, o link para trocar a senha chega em alguns minutos. Olhe também a caixa de spam.` });
     } catch (error) { setState({ error: error.message }); }
   };
 
   return html`<form class="form" data-c="azul" onSubmit=${submit}>
     ${lost ? html`<p class="note" data-c="amarelo"><span>O acesso venceu neste aparelho. Entre de novo e o Habit envia o que ficou esperando.</span></p>`
-    : html`<${Segmented} value=${mode} onChange=${(m) => { setMode(m); setState({}); }} options=${[['criar', 'Criar conta'], ['entrar', 'Já tenho conta']]} />`}
+    : html`<${Segmented} value=${mode} onChange=${(m) => { setMode(m); setState({}); }} options=${[['criar', tr('Criar conta')], ['entrar', tr('Já tenho conta')]]} />`}
     <${Text} label="Email" type="email" name="email" required=${true} readonly=${Boolean(lost)} value=${email} onChange=${setEmail} autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="voce@exemplo.com" />
     <div class="field">
-      <${Text} key=${mode} label="Senha" type=${seen ? 'text' : 'password'} name="password" required=${true} value=${password} onChange=${setPassword} autocomplete=${create ? 'new-password' : 'current-password'} autocapitalize="off" spellcheck="false" hint=${create ? 'Pelo menos 8 caracteres.' : ''} />
-      <div class="row"><button type="button" class="textbtn" aria-pressed=${String(seen)} onClick=${() => setSeen(!seen)}>${seen ? 'Esconder senha' : 'Mostrar senha'}</button>
+      <${Text} key=${mode} label="Senha" type=${seen ? 'text' : 'password'} name="password" required=${true} value=${password} onChange=${setPassword} autocomplete=${create ? 'new-password' : 'current-password'} autocapitalize="off" spellcheck="false" hint=${create ? tr('Pelo menos 8 caracteres.') : ''} />
+      <div class="row"><button type="button" class="textbtn" aria-pressed=${String(seen)} onClick=${() => setSeen(!seen)}>${seen ? tr('Esconder senha') : tr('Mostrar senha')}</button>
         ${!create && html`<button type="button" class="textbtn" disabled=${Boolean(state.busy)} onClick=${forgot}>Esqueci a senha</button>`}</div>
     </div>
     ${here > 0 && (create ? html`<p class="small">O que já está neste aparelho vai junto para a conta.</p>`
-    : html`<${Switch} label="Juntar o que já está neste aparelho" checked=${join} onChange=${setJoin} hint=${join ? `${num(here)} ${here === 1 ? 'registro daqui vai' : 'registros daqui vão'} para a conta.` : 'O que está aqui será apagado, e ficam só os dados da conta.'} />`)}
+    : html`<${Switch} label="Juntar o que já está neste aparelho" checked=${join} onChange=${setJoin} hint=${join ? tr`${num(here)} ${here === 1 ? tr('registro daqui vai') : tr('registros daqui vão')} para a conta.` : tr('O que está aqui será apagado, e ficam só os dados da conta.')} />`)}
     ${state.error && html`<p class="note" data-c="vermelho" role="alert"><span>${state.error}</span></p>`}
     ${state.info && html`<p class="note" data-c="verde" role="status"><span>${state.info}</span></p>`}
-    <div class="row"><button class="btn" disabled=${Boolean(state.busy)}>${create ? 'Criar conta' : 'Entrar'}</button>
+    <div class="row"><button class="btn" disabled=${Boolean(state.busy)}>${create ? tr('Criar conta') : tr('Entrar')}</button>
       ${state.busy && html`<span class="row" role="status"><span class="spin"></span><span>${state.busy}</span></span>`}
       ${lost && html`<button type="button" class="textbtn" onClick=${quit}>Sair desta conta</button>`}</div>
     ${create && html`<p class="small mute">Os registros ficam no banco de dados deste site, separados por conta. Quem cuida do site tem acesso a esse banco.</p>`}
@@ -74,28 +75,28 @@ export function AccountForm({ onDone }) {
 }
 
 async function quit() {
-  if (!await confirmBox({ title: 'Sair da conta?', text: 'Seus registros e as chaves de IA saem deste aparelho. Na conta, continua tudo salvo para quando você voltar.', confirm: 'Sair' })) return;
+  if (!await confirmBox({ title: tr('Sair da conta?'), text: tr('Seus registros e as chaves de IA saem deste aparelho. Na conta, continua tudo salvo para quando você voltar.'), confirm: tr('Sair da conta') })) return;
   const left = await leave();
-  if (left && await confirmBox({ title: 'Ainda falta salvar', text: `${left === 1 ? 'Uma mudança feita aqui ainda não chegou' : `${num(left)} mudanças feitas aqui ainda não chegaram`} à conta. Se sair agora, ${left === 1 ? 'ela se perde' : 'elas se perdem'}. O melhor é tentar de novo mais tarde.`, confirm: 'Sair e perder' })) await leave({ force: true });
+  if (left && await confirmBox({ title: tr('Ainda falta salvar'), text: tr`${left === 1 ? tr('Uma mudança feita aqui ainda não chegou') : tr`${num(left)} mudanças feitas aqui ainda não chegaram`} à conta. Se sair agora, ${left === 1 ? tr('ela se perde') : tr('elas se perdem')}. O melhor é tentar de novo mais tarde.`, confirm: tr('Sair e perder') })) await leave({ force: true });
 }
 
 // ---------- dentro da conta ----------
 
 function ago(date, now) {
   const minutes = Math.floor((now - date) / 60000);
-  if (minutes < 1) return 'agora há pouco';
-  if (minutes < 60) return `há ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+  if (minutes < 1) return tr('agora há pouco');
+  if (minutes < 60) return tr`há ${minutes} ${minutes === 1 ? tr('minuto') : tr('minutos')}`;
   const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `há ${hours} ${hours === 1 ? 'hora' : 'horas'}` : `há ${Math.floor(hours / 24)} ${hours < 48 ? 'dia' : 'dias'}`;
+  return hours < 24 ? tr`há ${hours} ${hours === 1 ? tr('hora') : tr('horas')}` : tr`há ${Math.floor(hours / 24)} ${hours < 48 ? tr('dia') : tr('dias')}`;
 }
 
 function useCloud() {
   const [, redraw] = useReducer((n) => n + 1, 0);
   useEffect(() => onCloud(redraw), []);
   const { busy, error, offline } = cloudStatus();
-  if (offline) return { color: 'amarelo', title: 'Sem internet', text: 'Continue usando. O que você fizer sobe para a conta quando a internet voltar.' };
-  if (error) return { color: 'vermelho', title: 'Não salvou na conta', text: `${error} O que você fez continua guardado neste aparelho.` };
-  return { color: 'verde', title: busy ? 'Salvando' : 'Tudo salvo', busy };
+  if (offline) return { color: 'amarelo', title: tr('Sem internet'), text: tr('Continue usando. O que você fizer sobe para a conta quando a internet voltar.') };
+  if (error) return { color: 'vermelho', title: tr('Não salvou na conta'), text: tr`${error} O que você fez continua guardado neste aparelho.` };
+  return { color: 'verde', title: busy ? tr('Salvando') : tr('Tudo salvo'), busy };
 }
 
 function Signed({ me }) {
@@ -103,17 +104,17 @@ function Signed({ me }) {
   const state = useCloud();
   const [erasing, setErasing] = useState(false);
   const change = async () => {
-    if (!await confirmBox({ title: 'Trocar a senha?', text: `Mandamos um link para ${me.email}. Depois da troca, é preciso entrar de novo nos seus aparelhos.`, confirm: 'Mandar o link' })) return;
-    try { await sendReset(me.email); toast('Link enviado. Olhe também a caixa de spam.'); } catch (error) { toast(error.message); }
+    if (!await confirmBox({ title: tr('Trocar a senha?'), text: tr`Mandamos um link para ${me.email}. Depois da troca, é preciso entrar de novo nos seus aparelhos.`, confirm: tr('Mandar o link') })) return;
+    try { await sendReset(me.email); toast(tr('Link enviado. Olhe também a caixa de spam.')); } catch (error) { toast(error.message); }
   };
   return html`
     <${Panel} color=${state.color} solid=${true} title=${me.email}>
       <p class="big">${state.title}</p>
-      <p role="status">${state.text || `Última vez ${ago(me.at, now)}. Acontece sozinho, pouco depois de cada mudança.`}</p>
+      <p role="status">${state.text || tr`Última vez ${ago(me.at, now)}. Acontece sozinho, pouco depois de cada mudança.`}</p>
       <div class="row"><button class="btn" disabled=${state.busy} onClick=${syncNow}>Salvar agora</button></div>
     <//>
     <${Panel} plain=${true} title="Usar em outro aparelho">
-      <p>${isLocal() ? 'Este endereço só existe neste PC. Publique o Habit no GitHub Pages, abra no celular e entre com o mesmo email e senha.' : 'Abra este mesmo endereço no outro aparelho, toque em Já tenho conta e entre com o mesmo email e senha.'}</p>
+      <p>${isLocal() ? tr('Este endereço só existe neste PC. Publique o Habit no GitHub Pages, abra no celular e entre com o mesmo email e senha.') : tr('Abra este mesmo endereço no outro aparelho, toque em Já tenho conta e entre com o mesmo email e senha.')}</p>
       ${!isLocal() && html`<p class="pair-code">${location.origin}${location.pathname}</p>`}
     <//>
     <${Panel} plain=${true} title="Acesso">
@@ -137,7 +138,7 @@ function Erase({ me, onClose }) {
       <p>Se quiser guardar uma cópia, feche aqui e baixe um backup em Ajustes.</p>
       <${Text} label="Confirme com a sua senha" type="password" required=${true} value=${password} onChange=${setPassword} autocomplete="current-password" />
       ${state.error && html`<p class="note" role="alert"><span>${state.error}</span></p>`}
-      <div class="row"><button class="btn" disabled=${!password || state.busy}>${state.busy ? 'Apagando' : 'Excluir para sempre'}</button></div>
+      <div class="row"><button class="btn" disabled=${!password || state.busy}>${state.busy ? tr('Apagando') : tr('Excluir para sempre')}</button></div>
     </form>
   <//>`;
 }
@@ -152,9 +153,9 @@ export function AccountCard() {
       <div><a class="btn line" href=${link('ajustes', 'conta')}>Ver a conta</a></div>
     <//>`;
   }
-  return html`<${Panel} color=${me ? 'amarelo' : 'azul'} icon="nuvem" title=${me ? 'Entre de novo' : 'Salve tudo numa conta'}>
-    <p>${me ? `O acesso de ${me.email} venceu neste aparelho. O que você fizer espera aqui até entrar.` : 'Com email e senha, o PC e o celular mostram a mesma coisa, e nada se perde se você trocar de aparelho.'}</p>
-    <div><a class="btn" href=${link('ajustes', 'conta')}>${me ? 'Entrar' : 'Criar conta ou entrar'}</a></div>
+  return html`<${Panel} color=${me ? 'amarelo' : 'azul'} icon="nuvem" title=${me ? tr('Entre de novo') : tr('Salve tudo numa conta')}>
+    <p>${me ? tr`O acesso de ${me.email} venceu neste aparelho. O que você fizer espera aqui até entrar.` : tr('Com email e senha, o PC e o celular mostram a mesma coisa, e nada se perde se você trocar de aparelho.')}</p>
+    <div><a class="btn" href=${link('ajustes', 'conta')}>${me ? tr('Entrar') : tr('Criar conta ou entrar')}</a></div>
   <//>`;
 }
 
@@ -170,8 +171,8 @@ function Setup() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(await (await fetch('firestore.rules')).text());
-      toast('Regras copiadas');
-    } catch { toast('Não consegui copiar. Abra o arquivo firestore.rules e copie de lá.'); }
+      toast(tr('Regras copiadas'));
+    } catch { toast(tr('Não consegui copiar. Abra o arquivo firestore.rules e copie de lá.')); }
   };
   if (!isLocal()) return html`<p class="note"><span>Este site ainda não tem um banco de dados ligado. Enquanto isso, tudo fica guardado neste aparelho, e dá para levar por backup.</span></p>`;
   return html`<div class="form" data-c="azul">

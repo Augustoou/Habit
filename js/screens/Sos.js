@@ -1,12 +1,13 @@
 // "Estou quase cedendo": quinze minutos para atravessar a vontade, que sobe e desce como uma onda,
 // com respiração, os motivos da própria pessoa, conversa e contatos de ajuda de verdade.
 
+import { tr } from '../i18n.js';
 import { html, cls, useEffect, useNow, useRef, useState } from '../ui.js';
 import { get, patch } from '../store.js';
 import { link } from '../router.js';
 import { quitStatus } from '../domain/streaks.js';
 import { aiInfo, aiSettings, saveAi, supportChat } from '../ai/index.js';
-import { SAMU, supportFor } from '../ai/support.js';
+import { EMERGENCY, supportFor, TALK } from '../ai/support.js';
 import { Page } from '../components/Shell.js';
 import { Panel } from '../components/Panel.js';
 import { Icon } from '../components/Icon.js';
@@ -15,7 +16,7 @@ import { Text } from '../components/Form.js';
 import { flameTint, RelapseSheet } from '../components/Streak.js';
 
 const TOTAL = 15 * 60;
-const FEELINGS = ['Estou com ansiedade', 'É tédio', 'Me ofereceram', 'Seria só uma vez', 'Não aguento mais'];
+const FEELINGS = [tr('Estou com ansiedade'), tr('É tédio'), tr('Me ofereceram'), tr('Seria só uma vez'), tr('Não aguento mais')];
 
 export default function Sos({ route }) {
   const streak = get('streaks', route.id);
@@ -27,7 +28,7 @@ export default function Sos({ route }) {
     if (streak && !(Date.now() - new Date(streak.urgeAt || 0) < 30 * 60000)) patch('streaks', streak.id, { urgeAt: new Date().toISOString() });
   }, [route.id]);
 
-  if (!streak) return html`<${Page} title="Esse foguinho não existe mais" back=${[link('foguinhos'), 'Foguinhos']} />`;
+  if (!streak) return html`<${Page} title="Esse foguinho não existe mais" back=${[link('foguinhos'), tr('Foguinhos')]} />`;
   if (won) return html`<${Won} streak=${streak} />`;
 
   const win = () => {
@@ -35,7 +36,7 @@ export default function Sos({ route }) {
     setWon(true);
   };
 
-  return html`<${Page} title="Espere a onda passar" back=${[link('foguinhos', streak.id), 'Sair']} side=${html`<${Talk} streak=${streak} /><${Help} streak=${streak} />`}>
+  return html`<${Page} title="Espere a onda passar" back=${[link('foguinhos', streak.id), tr('Sair')]} side=${html`<${Talk} streak=${streak} /><${Help} streak=${streak} />`}>
     <${Wave} streak=${streak} onWin=${win} onRelapse=${() => setRelapse(true)} />
     ${streak.reasons && html`<${Panel} color="rosa" title="Você escreveu"><blockquote class="lead">${streak.reasons}</blockquote><//>`}
     <div class="pair"><${Breath} /><${Acts} streak=${streak} /></div>
@@ -55,8 +56,8 @@ function Wave({ streak, onWin, onRelapse }) {
   const left = Math.ceil(TOTAL * (1 - passed));
   const { level } = quitStatus(streak, now);
   return html`<${Panel} color="violeta" solid=${true} class="wave-panel">
-    <p class="huge" role="timer" aria-label=${left ? `Faltam ${Math.ceil(left / 60)} minutos` : 'Os 15 minutos acabaram'}>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</p>
-    <p class="lead">${left ? 'A vontade sobe, chega no pico e desce sozinha. Você não precisa aguentar para sempre, só até ela baixar.' : 'Os 15 minutos acabaram e você continua aqui. Como está a vontade agora?'}</p>
+    <p class="huge" role="timer" aria-label=${left ? tr`Faltam ${Math.ceil(left / 60)} minutos` : tr('Os 15 minutos acabaram')}>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</p>
+    <p class="lead">${left ? tr('A vontade sobe, chega no pico e desce sozinha. Você não precisa aguentar para sempre, só até ela baixar.') : tr('Os 15 minutos acabaram e você continua aqui. Como está a vontade agora?')}</p>
     <div class="wave" aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d=${SHAPE} /><path class="wave-past" d=${SHAPE} style=${`clip-path:inset(0 ${100 - passed * 100}% 0 0)`} /></svg>
       <span style=${`left:${4 + passed * 92}%;top:${98 - urge(0.04 + passed * 0.92) * 94}%`}><${Flame} level=${level} size=${78} tight=${true} /></span>
@@ -77,8 +78,8 @@ function Breath() {
     return () => clearTimeout(id);
   }, [on, pull]);
   return html`<${Panel} color="ciano" title="Respire junto">
-    <button class=${cls('breath', on && (pull ? 'is-in' : 'is-out'))} aria-label=${on ? 'Parar respiração guiada' : 'Começar respiração guiada'} onClick=${() => { setOn(!on); setPull(true); }}><i></i></button>
-    <p class="breath-text" aria-live="polite">${!on ? 'Toque no círculo e siga o tamanho dele por um minuto.' : pull ? 'Puxe o ar pelo nariz' : 'Solte bem devagar pela boca'}</p>
+    <button class=${cls('breath', on && (pull ? 'is-in' : 'is-out'))} aria-label=${on ? tr('Parar respiração guiada') : tr('Começar respiração guiada')} onClick=${() => { setOn(!on); setPull(true); }}><i></i></button>
+    <p class="breath-text" aria-live="polite">${!on ? tr('Toque no círculo e siga o tamanho dele por um minuto.') : pull ? tr('Puxe o ar pelo nariz') : tr('Solte bem devagar pela boca')}</p>
   <//>`;
 }
 
@@ -96,7 +97,7 @@ function Acts({ streak }) {
 // ---------- conversa e ajuda ----------
 
 function Talk({ streak }) {
-  const [messages, setMessages] = useState([{ role: 'assistant', content: 'Estou aqui. O que está acontecendo agora?' }]);
+  const [messages, setMessages] = useState([{ role: 'assistant', content: tr('Estou aqui. O que está acontecendo agora?') }]);
   const [text, setText] = useState('');
   const [writing, setWriting] = useState(null);
   const list = useRef(null);
@@ -134,17 +135,19 @@ function Talk({ streak }) {
   <//>`;
 }
 
-export const CrisisCalls = () => html`<span class="row"><a class="btn small" href="tel:188"><${Icon} name="telefone" size=${20} />Ligar 188</a><a class="btn small line" href="tel:192">Ligar 192</a></span>`;
-
 const digits = (phone) => phone.replace(/[^\d+]/g, '');
+
+export const CrisisCalls = () => html`<span class="row">
+  ${TALK.phone ? html`<a class="btn small" href=${`tel:${digits(TALK.phone)}`}><${Icon} name="telefone" size=${20} />Ligar ${TALK.phone}</a>` : html`<a class="btn small" href=${TALK.url} target="_blank" rel="noreferrer">${TALK.name}</a>`}
+  ${EMERGENCY.phone && html`<a class="btn small line" href=${`tel:${digits(EMERGENCY.phone)}`}>Ligar ${EMERGENCY.phone}</a>`}</span>`;
 
 function Help({ streak }) {
   const { help, warning } = supportFor(streak);
-  const friend = streak.contato?.phone ? [{ name: streak.contato.name || 'Sua pessoa de confiança', phone: streak.contato.phone, text: 'A pessoa que você escolheu para estes momentos.' }] : [];
+  const friend = streak.contato?.phone ? [{ name: streak.contato.name || tr('Sua pessoa de confiança'), phone: streak.contato.phone, text: tr('A pessoa que você escolheu para estes momentos.') }] : [];
   return html`<${Panel} color="verde" icon="telefone" title="Falar com alguém">
-    <ul class="list">${[...friend, ...help, SAMU].map((h) => html`<li key=${h.name}><div class="item">
+    <ul class="list">${[...friend, ...help, EMERGENCY].map((h) => html`<li key=${h.name}><div class="item">
       <span class="grow"><b class="strong">${h.name}</b><span class="small" style="display:block">${h.text}</span></span>
-      ${h.phone ? html`<a class="btn small" href=${`tel:${digits(h.phone)}`}>${digits(h.phone).length > 4 ? 'Ligar' : `Ligar ${h.phone}`}</a>` : h.url && html`<a class="btn line small" href=${h.url} target="_blank" rel="noreferrer">Abrir site</a>`}
+      ${h.phone ? html`<a class="btn small" href=${`tel:${digits(h.phone)}`}>${digits(h.phone).length > 6 ? tr('Ligar') : tr`Ligar ${h.phone}`}</a>` : h.url && html`<a class="btn line small" href=${h.url} target="_blank" rel="noreferrer">Abrir site</a>`}
     </div></li>`)}</ul>
     ${warning && html`<p class="small">${warning}</p>`}
   <//>`;
@@ -163,10 +166,10 @@ function Won({ streak }) {
   return html`<main class="sos-won" id="conteudo" tabindex="-1" ...${flameTint(status.level)}>
     <${Flame} level=${status.level} size=${Math.min(280, innerHeight * 0.34)} />
     <h1 class="huge">Você venceu esta</h1>
-    <p class="lead measure">${status.resisted === 1 ? 'Foi a primeira vontade que você venceu aqui' : `Já são ${status.resisted} vontades vencidas`}, e cada uma deixa a próxima mais fraca. Você ganhou 15 pontos.</p>
+    <p class="lead measure">${status.resisted === 1 ? tr('Foi a primeira vontade que você venceu aqui') : tr`Já são ${status.resisted} vontades vencidas`}, e cada uma deixa a próxima mais fraca. Você ganhou 15 pontos.</p>
     <form onSubmit=${keep}>
       <${Text} label="O que te ajudou desta vez" value=${text} onChange=${setText} placeholder="Saí para andar e liguei para alguém" hint="Opcional. O Habit te lembra disso na próxima." maxlength="90" />
-      <button class="btn wide">${text.trim() ? 'Guardar e voltar' : 'Voltar ao foguinho'}</button>
+      <button class="btn wide">${text.trim() ? tr('Guardar e voltar') : tr('Voltar ao foguinho')}</button>
     </form>
   </main>`;
 }

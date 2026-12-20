@@ -1,5 +1,6 @@
 // Backup num arquivo só, com fotos e vídeos. Chaves de API e o acesso à conta nunca entram.
 
+import { tr } from '../i18n.js';
 import { allMedia, raw, restoreMedia } from '../store.js';
 import { toKey } from '../domain/dates.js';
 import { mergeRows } from './merge.js';
@@ -31,8 +32,8 @@ export async function downloadBackup() {
 /** Lê o arquivo e junta com o que já existe. Nada daqui é apagado. */
 export async function restoreBackup(file) {
   let content;
-  try { content = JSON.parse(await file.text()); } catch { throw new Error('Esse arquivo não é um backup do Habit.'); }
-  if (content?.app !== 'habit' || typeof content.data !== 'object') throw new Error('Esse arquivo não é um backup do Habit.');
+  try { content = JSON.parse(await file.text()); } catch { throw new Error(tr('Esse arquivo não é um backup do Habit.')); }
+  if (content?.app !== 'habit' || typeof content.data !== 'object') throw new Error(tr('Esse arquivo não é um backup do Habit.'));
   const { count } = await mergeRows(content.data);
   const media = [];
   for (const m of Array.isArray(content.media) ? content.media : []) {

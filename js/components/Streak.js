@@ -1,11 +1,12 @@
 // Peças dos foguinhos usadas em mais de uma tela: marcar o dia, recomeçar depois de uma recaída,
 // a coleção das treze chamas e a comemoração quando uma nova acende.
 
+import { tr } from '../i18n.js';
 import { html, cls, createPortal, toast, useEffect, useNow, useRef, useState } from '../ui.js';
 import { db, get, patch, profile, put, remove } from '../store.js';
 import { keptIn } from '../services/account.js';
 import { readable } from '../colors.js';
-import { toKey, today } from '../domain/dates.js';
+import { formatShort, toKey, today } from '../domain/dates.js';
 import { dailyGoals } from '../domain/body.js';
 import { FLAMES, HABIT_STEPS } from '../domain/flames.js';
 import { dayStatus, habitStatus, plural, quitStatus, streakStatus } from '../domain/streaks.js';
@@ -34,21 +35,21 @@ export function markDay(streak, date = today()) {
   const log = get('streakLogs', id);
   const undo = log ? remove('streakLogs', id) : (put('streakLogs', { id, streakId: streak.id, date, done: dayStatus(streak, date, db(), goals) !== 'done' }), () => remove('streakLogs', id));
   const after = habitStatus(streak, db(), goals);
-  const text = after.level > before.level ? `Chama nova: ${flameName(after.level)}` : after.count > before.count ? `${plural(after.count, 'dia seguido', 'dias seguidos')} em ${streak.name}` : 'Dia desmarcado';
-  toast(text, { action: 'Desfazer', onAction: undo });
+  const text = after.level > before.level ? tr`Chama nova: ${flameName(after.level)}` : after.count > before.count ? tr`${plural(after.count, tr('dia seguido'), tr('dias seguidos'))} em ${streak.name}` : tr('Dia desmarcado');
+  toast(text, { action: tr('Desfazer'), onAction: undo });
 }
 
 /** O número grande do modo vício: dias e, no primeiro dia, horas ou minutos. */
 export function quitNumber(status) {
-  if (status.days) return [status.days, status.days === 1 ? 'dia' : 'dias'];
-  return status.hours ? [status.hours, status.hours === 1 ? 'hora' : 'horas'] : [status.minutes, status.minutes === 1 ? 'minuto' : 'minutos'];
+  if (status.days) return [status.days, status.days === 1 ? tr('dia') : tr('dias')];
+  return status.hours ? [status.hours, status.hours === 1 ? tr('hora') : tr('horas')] : [status.minutes, status.minutes === 1 ? tr('minuto') : tr('minutos')];
 }
 
 /** Barra até a próxima chama, com a silhueta dela no fim do caminho. */
 export function NextFlame({ status }) {
   if (!status.next) return html`<p class="strong">Você chegou na última chama.</p>`;
   const { level, inDays } = status.next;
-  const text = `${inDays === 1 ? 'Falta 1 dia' : `Faltam ${inDays} dias`} para a chama ${flameName(level)}`;
+  const text = tr`${inDays === 1 ? tr('Falta 1 dia') : tr`Faltam ${inDays} dias`} para a chama ${flameName(level)}`;
   return html`<div class="next-flame"><div class="grow stack-s"><${Bar} value=${status.progress * 100} label=${text} /><p class="small">${text}</p></div>
     <${Flame} level=${level} size=${46} tight=${true} lit=${false} /></div>`;
 }
@@ -69,34 +70,34 @@ export function RelapseSheet({ streak, onClose, onDone }) {
       history: [...before.history, { from: streak.startedAt, to: at, note: note.trim() }],
       urges: [...before.urges, { at, won: false }],
     });
-    toast('Contagem recomeçada. O que você já viveu continua contando.', { action: 'Desfazer', onAction: () => patch('streaks', streak.id, before) });
+    toast(tr('Contagem recomeçada. O que você já viveu continua contando.'), { action: tr('Desfazer'), onAction: () => patch('streaks', streak.id, before) });
     onClose();
     onDone?.();
   };
   return html`<${Sheet} title="Recomeçar a contagem" color="violeta" onClose=${onClose} footer=${html`<button class="btn wide" disabled=${!valid} onClick=${restart}>Recomeçar daqui</button>`}>
-    <p>Recair faz parte de parar, e não apaga os dias que você já viveu sem ${streak.name.toLowerCase()}. ${status.days ? `Foram ${plural(status.days, 'dia', 'dias')} desta vez, e o recorde fica guardado.` : ''}</p>
+    <p>Recair faz parte de parar, e não apaga os dias que você já viveu sem ${streak.name.toLowerCase()}. ${status.days ? tr`Foram ${plural(status.days, tr('dia'), tr('dias'))} desta vez, e o recorde fica guardado.` : ''}</p>
     <${Text} label="Quando foi" type="datetime-local" max=${forInput(new Date())} value=${when} onChange=${setWhen} />
-    <${Text} label="O que veio logo antes" area=${true} rows="3" value=${note} onChange=${setNote} placeholder="Onde você estava, com quem, o que sentia" hint=${`Opcional. Ajuda a perceber o gatilho da próxima vez, e fica ${keptIn()}.`} />
+    <${Text} label="O que veio logo antes" area=${true} rows="3" value=${note} onChange=${setNote} placeholder="Onde você estava, com quem, o que sentia" hint=${tr`Opcional. Ajuda a perceber o gatilho da próxima vez, e fica ${keptIn()}.`} />
   <//>`;
 }
 
 // ---------- coleção ----------
 
 const reach = (kind, level) => (kind === 'vicio'
-  ? (level === 0 ? 'no primeiro mês' : level === 12 ? 'com 1 ano' : `com ${plural(level, 'mês', 'meses')}`)
-  : `com ${plural(HABIT_STEPS[level], 'dia', 'dias')}`);
+  ? (level === 0 ? tr('no primeiro mês') : level === 12 ? tr('com 1 ano') : tr`com ${plural(level, tr('mês'), tr('meses'))}`)
+  : tr`com ${plural(HABIT_STEPS[level], tr('dia'), tr('dias'))}`);
 
 /** As treze chamas. As conquistadas ficam acesas; tocar em qualquer uma mostra como ela é. */
-export function Collection({ level, kind = 'habito', title = 'As treze chamas' }) {
+export function Collection({ level, kind = 'habito', title = tr('As treze chamas') }) {
   const [pick, setPick] = useState(null);
   const at = pick ?? Math.max(0, level);
-  return html`<${Panel} plain=${true} title=${title} note=${level >= 0 ? `${level + 1} de ${FLAMES.length}` : ''}>
+  return html`<${Panel} plain=${true} title=${title} note=${level >= 0 ? tr`${level + 1} de ${FLAMES.length}` : ''}>
     <div class="spotlight" ...${flameTint(at)} aria-live="polite">
       <${Flame} key=${at} level=${at} size=${132} />
-      <div><h3 class="h2">${flameName(at)}</h3><p>${FLAMES[at].about}</p><p class="small mute">${at <= level ? 'Conquistada' : 'Acende'} ${reach(kind, at)}.</p></div>
+      <div><h3 class="h2">${flameName(at)}</h3><p>${FLAMES[at].about}</p><p class="small mute">${at <= level ? tr('Conquistada') : tr('Acende')} ${reach(kind, at)}.</p></div>
     </div>
     <ul class="collection">${FLAMES.map((flame, i) => html`<li key=${flame.name}>
-      <button aria-pressed=${String(i === at)} aria-label=${`${flame.name}, ${i <= level ? 'conquistada' : 'ainda não conquistada'}`} onClick=${() => setPick(i)} ...${flameTint(i)}>
+      <button aria-pressed=${String(i === at)} aria-label=${`${flame.name}, ${i <= level ? tr('conquistada') : tr('ainda não conquistada')}`} onClick=${() => setPick(i)} ...${flameTint(i)}>
         <${Flame} level=${i} size=${50} lit=${i <= level} /><span>${flame.name}</span>
       </button></li>`)}</ul>
   <//>`;
@@ -107,7 +108,7 @@ export function Collection({ level, kind = 'habito', title = 'As treze chamas' }
 function NewFlame({ streak, level, onClose }) {
   const ref = useRef(null);
   useEffect(() => { ref.current.showModal(); }, []);
-  const why = streak.kind === 'vicio' ? (level === 12 ? `Um ano sem ${streak.name.toLowerCase()}.` : `${plural(level, 'mês', 'meses')} sem ${streak.name.toLowerCase()}.`) : `${plural(HABIT_STEPS[level], 'dia', 'dias')} de ${streak.name}.`;
+  const why = streak.kind === 'vicio' ? (level === 12 ? tr`Um ano sem ${streak.name.toLowerCase()}.` : tr`${plural(level, tr('mês'), tr('meses'))} sem ${streak.name.toLowerCase()}.`) : tr`${plural(HABIT_STEPS[level], tr('dia'), tr('dias'))} de ${streak.name}.`;
   return createPortal(html`<dialog ref=${ref} class="new-flame" ...${flameTint(level)} aria-labelledby="chama-nova" onCancel=${(e) => { e.preventDefault(); onClose(); }}>
     <${Flame} level=${level} size=${Math.min(320, innerHeight * 0.4)} />
     <p class="lead">${why} Chama nova:</p>
@@ -133,12 +134,12 @@ export function FlameHost() {
 
 /** Dias em bolinhas: cheia é feito, anel é não feito, número solto não conta. */
 export function Calendar({ days, onPick, label }) {
-  const words = { done: 'feito', miss: 'não feito', off: 'não conta', pending: 'em aberto', future: 'ainda não chegou' };
+  const words = { done: tr('feito'), miss: tr('não feito'), off: tr('não conta'), pending: tr('em aberto'), future: tr('ainda não chegou') };
   return html`<div class="calendar" role="group" aria-label=${label}>
-    ${['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d) => html`<b key=${d}>${d}</b>`)}
+    ${[tr('seg'), tr('ter'), tr('qua'), tr('qui'), tr('sex'), tr('sáb'), tr('dom')].map((d) => html`<b key=${d}>${d}</b>`)}
     ${days.map(({ date, status }) => {
     const text = +date.slice(8);
-    const name = `${text}/${date.slice(5, 7)}: ${words[status] || 'antes do começo'}`;
+    const name = `${formatShort(date)}: ${words[status] || tr('antes do começo')}`;
     const props = { key: date, class: cls('is-' + status, date === today() && 'is-today'), 'aria-label': name };
     return onPick && status !== 'future' && status !== 'before'
       ? html`<button ...${props} onClick=${() => onPick(date)}>${text}</button>`

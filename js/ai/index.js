@@ -7,6 +7,7 @@
 //
 // Se o motor escolhido falhar, a resposta vem do modo básico com um aviso do que aconteceu.
 
+import { tr } from '../i18n.js';
 import { db, device, profile, saveDevice } from '../store.js';
 import { estimateLocal, totalHours } from '../domain/projects.js';
 import { parseWorkoutText } from '../domain/workouts.js';
@@ -40,8 +41,8 @@ export function aiInfo(settings = aiSettings()) {
       return { mode: 'servico', big: true, name: `${SERVICES[config.service].name}, ${config.model.split('/').pop()}` };
     }
   }
-  if (settings.mode === 'aparelho') return { mode: 'aparelho', big: false, name: `${LOCAL_MODELS.find((m) => m.id === settings.local)?.name}, neste aparelho` };
-  return { mode: 'basico', big: false, name: 'Modo básico' };
+  if (settings.mode === 'aparelho') return { mode: 'aparelho', big: false, name: tr`${LOCAL_MODELS.find((m) => m.id === settings.local)?.name}, neste aparelho` };
+  return { mode: 'basico', big: false, name: tr('Modo básico') };
 }
 
 async function ask({ system, state, messages, files, schema, onText, signal, effort, maxTokens }) {
@@ -50,7 +51,7 @@ async function ask({ system, state, messages, files, schema, onText, signal, eff
   if (mode === 'claude') return claudeAsk({ key: settings.keys.claude, model: settings.claudeModel, system, messages, files, schema, onText, signal, effort });
   if (mode === 'servico') return compatAsk({ config: serviceConfig(settings), system, messages, files, json: Boolean(schema), onText, signal });
   if (mode === 'aparelho') return localAsk({ model: settings.local, system, state, messages, schema, onText, signal, maxTokens });
-  throw new AiError('basico', 'Nenhuma IA ligada.');
+  throw new AiError('basico', tr('Nenhuma IA ligada.'));
 }
 
 const context = () => ({ db: db(), profile: profile(), now: new Date() });
@@ -67,12 +68,12 @@ export const visibleText = (text) => withoutThinking(text).replace(/```habit[\s\
 export async function chat({ messages, onText, signal }) {
   const last = messages.at(-1).content;
   const ctx = context();
-  const basic = (warning) => ({ ...coachReply(last, ctx), tasks: [], by: 'Modo básico', warning });
+  const basic = (warning) => ({ ...coachReply(last, ctx), tasks: [], by: tr('Modo básico'), warning });
   if (isCrisis(last)) return { text: CRISIS_TEXT, links: [], tasks: [], crisis: true, by: 'Habit' };
   const info = aiInfo();
   if (info.mode === 'basico') return basic();
   // "Quanta água falta?" é conta, e a conta do app sai na hora e sem erro. O modelo pequeno fica com o resto.
-  if (!info.big && isAboutData(last)) return { ...coachReply(last, ctx), tasks: [], by: 'Dados do Habit' };
+  if (!info.big && isAboutData(last)) return { ...coachReply(last, ctx), tasks: [], by: tr('Dados do Habit') };
 
   let seen = '';
   const show = (delta) => { seen += delta; onText?.(visibleText(seen)); };
@@ -80,7 +81,7 @@ export async function chat({ messages, onText, signal }) {
     const prompt = info.big ? { system: chatPrompt(ctx, aiSettings().shareQuit) } : { system: SMALL_CHAT, state: smallState(ctx) };
     const { text, cut } = await ask({ ...prompt, messages: messages.slice(-20), onText: show, signal, effort: 'medium', maxTokens: 450 });
     const { text: clean, tasks } = splitSuggestions(withoutThinking(text));
-    if (!clean && !tasks.length) throw new AiError('outro', 'A IA devolveu uma resposta vazia.');
+    if (!clean && !tasks.length) throw new AiError('outro', tr('A IA devolveu uma resposta vazia.'));
     return { text: cut ? `${clean}…` : clean, tasks, links: [], by: info.name };
   } catch (error) {
     if (signal?.aborted) return { text: visibleText(seen), tasks: [], links: [], by: info.name, stopped: true };
@@ -116,13 +117,13 @@ export async function planProject(project, { signal } = {}) {
   const local = estimateLocal(project);
   const expected = totalHours(local);
   const info = aiInfo();
-  const fallback = (warning) => ({ steps: local.steps, note: local.note, by: 'Estimativa do Habit', warning });
+  const fallback = (warning) => ({ steps: local.steps, note: local.note, by: tr('Estimativa do Habit'), warning });
   if (info.mode === 'basico') return fallback();
   try {
     const { system, user } = projectPrompt(project, Math.round(expected));
     const { text } = await ask({ system, messages: [{ role: 'user', content: user }], schema: PROJECT_SCHEMA, signal, effort: 'medium', maxTokens: 800 });
     const plan = cleanSteps(parseJson(text));
-    if (!plan) throw new AiError('outro', 'A IA não devolveu um plano que dê para usar.');
+    if (!plan) throw new AiError('outro', tr('A IA não devolveu um plano que dê para usar.'));
     // Modelo pequeno erra a conta de horas: ficam as etapas dele, com o total da nossa estimativa.
     const total = totalHours(plan);
     const scale = !info.big ? expected / total : total > expected * 6 ? (expected * 6) / total : 1;
@@ -148,12 +149,12 @@ export async function importSheet({ text, file, onStatus }) {
     try {
       const part = await filePartFor(file, info.mode);
       if (part) {
-        onStatus?.(`${info.name} está lendo a ficha`);
-        const answer = await ask({ system: sheetPrompt(), messages: [{ role: 'user', content: 'Transcreva a ficha de treino deste arquivo.' }], files: [part], schema: SHEET_SCHEMA, effort: 'low' });
+        onStatus?.(tr`${info.name} está lendo a ficha`);
+        const answer = await ask({ system: sheetPrompt(), messages: [{ role: 'user', content: tr('Transcreva a ficha de treino deste arquivo.') }], files: [part], schema: SHEET_SCHEMA, effort: 'low' });
         const sheets = cleanSheets(parseJson(answer.text));
-        if (sheets.length) return { sheets, note: `Lida por ${info.name}: ${describe(sheets)}.` };
+        if (sheets.length) return { sheets, note: tr`Lida por ${info.name}: ${describe(sheets)}.` };
       }
-    } catch (error) { warning = `${error.message} Usei o leitor do próprio aparelho. `; }
+    } catch (error) { warning = tr`${error.message} Usei o leitor do próprio aparelho. `; }
   }
 
   let content = text;
@@ -163,21 +164,21 @@ export async function importSheet({ text, file, onStatus }) {
   // Texto: as regras já acertam o formato comum das academias. A IA grande confere; a pequena só entra se nada foi achado.
   if (info.mode !== 'basico' && (info.big || !byRules.length)) {
     try {
-      onStatus?.(`${info.name} está organizando a ficha`);
+      onStatus?.(tr`${info.name} está organizando a ficha`);
       const answer = await ask({ system: sheetPrompt(), messages: [{ role: 'user', content: content.slice(0, info.big ? 12000 : 2500) }], schema: SHEET_SCHEMA, effort: 'low', maxTokens: 1200 });
       const sheets = cleanSheets(parseJson(answer.text));
-      if (countExercises(sheets) >= countExercises(byRules) && sheets.length) return { sheets, note: `${warning}Lida por ${info.name}: ${describe(sheets)}.`, text: content };
+      if (countExercises(sheets) >= countExercises(byRules) && sheets.length) return { sheets, note: tr`${warning}Lida por ${info.name}: ${describe(sheets)}.`, text: content };
     } catch (error) { warning ||= `${error.message} `; }
   }
-  return { sheets: byRules, note: byRules.length ? `${warning}Encontrei ${describe(byRules)}.` : warning, text: content };
+  return { sheets: byRules, note: byRules.length ? tr`${warning}Encontrei ${describe(byRules)}.` : warning, text: content };
 }
 
 const filePartFor = async (file, mode) => (await import('./documents.js')).filePart(file, { pdf: mode === 'claude' });
 
 function describe(sheets) {
   const total = countExercises(sheets);
-  const exercises = `${total} ${total === 1 ? 'exercício' : 'exercícios'}`;
-  return sheets.length > 1 ? `${sheets.length} fichas com ${exercises}` : exercises;
+  const exercises = `${total} ${total === 1 ? tr('exercício') : tr('exercícios')}`;
+  return sheets.length > 1 ? tr`${sheets.length} fichas com ${exercises}` : exercises;
 }
 
 // ---------- comida ----------
@@ -185,11 +186,11 @@ function describe(sheets) {
 /** Valor nutricional do que a tabela não conhece, ou de uma foto do prato. Precisa de IA na nuvem. */
 export async function estimateFood({ text = '', file }) {
   const info = aiInfo();
-  if (!info.big) throw new AiError('basico', 'Para estimar alimentos fora da tabela, ligue uma IA na nuvem nos Ajustes.');
+  if (!info.big) throw new AiError('basico', tr('Para estimar alimentos fora da tabela, ligue uma IA na nuvem nos Ajustes.'));
   const files = file ? [await (await import('./documents.js')).filePart(file)] : undefined;
-  const { text: answer } = await ask({ system: foodPrompt(), messages: [{ role: 'user', content: text || 'Estime o que está neste prato.' }], files, schema: FOOD_SCHEMA, effort: 'low' });
+  const { text: answer } = await ask({ system: foodPrompt(), messages: [{ role: 'user', content: text || tr('Estime o que está neste prato.') }], files, schema: FOOD_SCHEMA, effort: 'low' });
   const items = cleanFoods(parseJson(answer));
-  if (!items.length) throw new AiError('outro', 'A IA não reconheceu comida aí.');
+  if (!items.length) throw new AiError('outro', tr('A IA não reconheceu comida aí.'));
   return items;
 }
 
@@ -198,7 +199,7 @@ export async function estimateFood({ text = '', file }) {
 /** kind: 'corpo' | 'semana'. `facts` é o texto já calculado pelo app. */
 export async function comment(kind, facts, { onText, signal } = {}) {
   const info = aiInfo();
-  if (info.mode === 'basico') throw new AiError('basico', 'Ligue uma IA nos Ajustes para receber uma análise escrita.');
+  if (info.mode === 'basico') throw new AiError('basico', tr('Ligue uma IA nos Ajustes para receber uma análise escrita.'));
   let seen = '';
   const { text } = await ask({ system: notePrompt(kind), messages: [{ role: 'user', content: facts }], signal, effort: 'low', maxTokens: 320, onText: (d) => { seen += d; onText?.(visibleText(seen)); } });
   return { text: withoutThinking(text), by: info.name };

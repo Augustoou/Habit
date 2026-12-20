@@ -1,9 +1,13 @@
 // Datas do app. Um dia é sempre a chave 'AAAA-MM-DD' no fuso do usuário,
 // o que evita o erro clássico de o dia "pular" por causa de UTC.
 
-export const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-export const WEEKDAYS_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-export const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+import { lang } from '../i18n.js';
+
+const en = lang === 'en';
+
+export const WEEKDAYS = en ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export const WEEKDAYS_SHORT = en ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+export const MONTHS = en ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 /** Semana começando na segunda, na ordem em que aparece na tela. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -71,11 +75,13 @@ export function weekKeys(key) {
 
 export function formatDay(key) {
   const date = fromKey(key);
+  if (en) return `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
   return `${WEEKDAYS[date.getDay()]}, ${date.getDate()} de ${MONTHS[date.getMonth()]}`;
 }
 
 export function formatDate(key) {
   const date = fromKey(key);
+  if (en) return `${MONTHS[date.getMonth()]} ${date.getDate()}${date.getFullYear() === new Date().getFullYear() ? '' : `, ${date.getFullYear()}`}`;
   const year = date.getFullYear() === new Date().getFullYear() ? '' : ` de ${date.getFullYear()}`;
   return `${date.getDate()} de ${MONTHS[date.getMonth()]}${year}`;
 }
@@ -83,20 +89,22 @@ export function formatDate(key) {
 /** 'entre 11 de abril e 17 de julho de 2027', sem repetir o ano. */
 export function formatBetween(a, b) {
   const sameYear = a.slice(0, 4) === b.slice(0, 4);
+  if (en) return `between ${sameYear ? formatDate(a).replace(/, \d{4}$/, '') : formatDate(a)} and ${formatDate(b)}`;
   return `entre ${sameYear ? formatDate(a).replace(/ de \d{4}$/, '') : formatDate(a)} e ${formatDate(b)}`;
 }
 
 export function formatShort(key) {
   const date = fromKey(key);
+  if (en) return `${MONTHS[date.getMonth()].slice(0, 3)} ${date.getDate()}`;
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 }
 
 /** 'hoje', 'amanhã', 'ontem' ou 'sexta, 19/12'. */
 export function relativeDay(key, base = today()) {
   const diff = diffDays(base, key);
-  if (diff === 0) return 'hoje';
-  if (diff === 1) return 'amanhã';
-  if (diff === -1) return 'ontem';
+  if (diff === 0) return en ? 'today' : 'hoje';
+  if (diff === 1) return en ? 'tomorrow' : 'amanhã';
+  if (diff === -1) return en ? 'yesterday' : 'ontem';
   return `${WEEKDAYS[weekday(key)]}, ${formatShort(key)}`;
 }
 
@@ -115,25 +123,26 @@ export function toClock(minutes) {
 
 /** 90 -> '1h30', 45 -> '45 min', 120 -> '2h' */
 /** "45 min livres", "1h livre", "3h livres". */
-export const freeTime = (minutes) => `${duration(minutes)} ${minutes >= 60 && minutes < 120 ? 'livre' : 'livres'}`;
+export const freeTime = (minutes) => en ? `${duration(minutes)} free` : `${duration(minutes)} ${minutes >= 60 && minutes < 120 ? 'livre' : 'livres'}`;
 
 export function duration(minutes) {
   const total = Math.max(0, Math.round(minutes));
   const h = Math.floor(total / 60);
   const m = total % 60;
   if (!h) return `${m} min`;
+  if (en && m) return `${h}h ${m}m`;
   return m ? `${h}h${pad(m)}` : `${h}h`;
 }
 
 /** Lista de dias da semana em texto: 'segunda, quarta e sexta'. */
 export function daysText(days) {
-  if (!days?.length) return 'nenhum dia';
-  if (days.length === 7) return 'todos os dias';
+  if (!days?.length) return en ? 'no days' : 'nenhum dia';
+  if (days.length === 7) return en ? 'every day' : 'todos os dias';
   const sorted = WEEK_ORDER.filter((d) => days.includes(d));
-  if (sorted.join() === '1,2,3,4,5') return 'de segunda a sexta';
-  if (sorted.join() === '6,0') return 'no fim de semana';
+  if (sorted.join() === '1,2,3,4,5') return en ? 'Monday to Friday' : 'de segunda a sexta';
+  if (sorted.join() === '6,0') return en ? 'on weekends' : 'no fim de semana';
   const names = sorted.map((d) => WEEKDAYS[d]);
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ${en ? 'and' : 'e'} ${names.at(-1)}`;
 }
 
 export const isWeekend = (key) => [0, 6].includes(weekday(key));

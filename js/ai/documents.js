@@ -1,6 +1,7 @@
 // Lê fotos e PDFs sem sair do aparelho: OCR com tesseract.js e texto de PDF com pdf.js.
 // As duas bibliotecas são grandes e só são baixadas quando alguém envia um arquivo.
 
+import { lang, tr } from '../i18n.js';
 import { repairOcr } from '../domain/workouts.js';
 import { AiError } from './errors.js';
 
@@ -8,7 +9,7 @@ const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesserac
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
 const MAX_BYTES = 20_000_000;
 
-const offline = () => { throw new AiError('rede', 'Para ler fotos e PDFs na primeira vez, o Habit precisa de internet. Se preferir, cole o texto da ficha.'); };
+const offline = () => { throw new AiError('rede', tr('Para ler fotos e PDFs na primeira vez, o Habit precisa de internet. Se preferir, cole o texto da ficha.')); };
 
 async function toCanvas(source, width, height, scale = 1) {
   const canvas = document.createElement('canvas');
@@ -45,12 +46,12 @@ function cleanForOcr(canvas) {
 }
 
 async function ocr(canvases, onStatus) {
-  onStatus?.('Preparando o leitor de fotos');
+  onStatus?.(tr('Preparando o leitor de fotos'));
   const module = await import(TESSERACT).catch(offline);
   const { createWorker } = module.default || module;
   let page = 0;
-  const worker = await createWorker('por', 1, {
-    logger: (m) => { if (m.status === 'recognizing text') onStatus?.(`Lendo ${canvases.length > 1 ? `página ${page} de ${canvases.length}` : 'a imagem'}: ${Math.round(m.progress * 100)}%`); },
+  const worker = await createWorker(lang === 'en' ? 'eng' : 'por', 1, {
+    logger: (m) => { if (m.status === 'recognizing text') onStatus?.(tr`Lendo ${canvases.length > 1 ? tr`página ${page} de ${canvases.length}` : tr('a imagem')}: ${Math.round(m.progress * 100)}%`); },
   }).catch(offline);
   try {
     // Modo 6: um bloco de texto em linhas. Sem ele, tabelas de treino viram colunas soltas.
@@ -67,14 +68,14 @@ async function ocr(canvases, onStatus) {
 }
 
 async function readPdf(file, onStatus) {
-  onStatus?.('Abrindo o PDF');
+  onStatus?.(tr('Abrindo o PDF'));
   const pdfjs = await import(`${PDFJS}pdf.min.mjs`).catch(offline);
   pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
   let document;
   try {
     document = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
   } catch (error) {
-    throw new AiError('outro', /password/i.test(error?.name + error?.message) ? 'Esse PDF tem senha. Salve uma cópia sem senha e tente de novo.' : 'Esse PDF está danificado ou não abre no navegador.');
+    throw new AiError('outro', /password/i.test(error?.name + error?.message) ? tr('Esse PDF tem senha. Salve uma cópia sem senha e tente de novo.') : tr('Esse PDF está danificado ou não abre no navegador.'));
   }
   const pages = Math.min(document.numPages, 8);
   const lines = [];
@@ -108,11 +109,11 @@ async function readPdf(file, onStatus) {
   return ocr(canvases, onStatus);
 }
 
-const openImage = (file) => createImageBitmap(file).catch(() => { throw new AiError('outro', 'Não consegui abrir essa imagem. Tente em JPG ou PNG.'); });
+const openImage = (file) => createImageBitmap(file).catch(() => { throw new AiError('outro', tr('Não consegui abrir essa imagem. Tente em JPG ou PNG.')); });
 
 /** Texto de qualquer arquivo aceito: imagem, PDF ou texto. */
 export async function fileText(file, onStatus) {
-  if (file.size > MAX_BYTES) throw new AiError('outro', 'O arquivo passa de 20 MB. Envie uma foto menor ou só as páginas da ficha.');
+  if (file.size > MAX_BYTES) throw new AiError('outro', tr('O arquivo passa de 20 MB. Envie uma foto menor ou só as páginas da ficha.'));
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return readPdf(file, onStatus);
   if (file.type.startsWith('image/')) {
     const bitmap = await openImage(file);
@@ -120,7 +121,7 @@ export async function fileText(file, onStatus) {
     return ocr([await toCanvas(bitmap, bitmap.width, bitmap.height, side < 1400 ? Math.min(3, 1800 / side) : Math.min(1, 2400 / side))], onStatus);
   }
   if (/^text\/|json|csv/.test(file.type) || /\.(?:txt|csv|md)$/i.test(file.name)) return file.text();
-  throw new AiError('outro', 'Esse tipo de arquivo não dá para ler. Envie foto, PDF ou texto.');
+  throw new AiError('outro', tr('Esse tipo de arquivo não dá para ler. Envie foto, PDF ou texto.'));
 }
 
 const base64 = async (blob) => {

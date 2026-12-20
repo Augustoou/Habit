@@ -12,6 +12,7 @@ import { bodyReport } from '../js/domain/body.js';
 import { parseWorkoutText, repairOcr } from '../js/domain/workouts.js';
 
 const sat = '2026-12-19';
+const now = D.today();
 /** Roda `act` com o Google respondendo `body` e devolve a mensagem de erro que a pessoa veria. */
 async function answering(status, body, act) {
   const real = window.fetch;
@@ -71,16 +72,16 @@ test('conta: os erros do Google viram frases que dizem o que fazer', async () =>
 // ---------- avisos ----------
 test('avisos: tarefa na hora, hora de dormir e foguinho pendente', () => {
   const db = emptyDb({
-    tasks: [{ id: 't', title: 'Ler', date: sat, start: '20:00', minutes: 30, area: 'lazer' }],
-    streaks: [{ id: 's', kind: 'habito', name: 'Caminhar', rule: 'manual', days: [6], since: '2026-12-01' }],
+    tasks: [{ id: 't', title: 'Ler', date: now, start: '20:00', minutes: 30, area: 'lazer' }],
+    streaks: [{ id: 's', kind: 'habito', name: 'Caminhar', rule: 'manual', days: [0, 1, 2, 3, 4, 5, 6], since: now }],
   });
   const me = { bed: '22:45', wake: '07:00', targets: {}, fixedHours: [] };
-  equal(dueAt('20:00', sat, db, me).map((d) => d[0]), ['task:t', 'foguinhos']);
-  equal(dueAt('22:45', sat, db, me).map((d) => d[0]), ['dormir']);
-  equal(dueAt('20:01', sat, db, me), []);
-  db.taskLogs.push({ id: `task:t|${sat}`, key: 'task:t', date: sat, done: true });
-  db.streakLogs.push({ id: `s|${sat}`, streakId: 's', date: sat, done: true });
-  equal(dueAt('20:00', sat, db, me), []);
+  equal(dueAt('20:00', now, db, me).map((d) => d[0]), ['task:t', 'foguinhos']);
+  equal(dueAt('22:45', now, db, me).map((d) => d[0]), ['dormir']);
+  equal(dueAt('20:01', now, db, me), []);
+  db.taskLogs.push({ id: `task:t|${now}`, key: 'task:t', date: now, done: true });
+  db.streakLogs.push({ id: `s|${now}`, streakId: 's', date: now, done: true });
+  equal(dueAt('20:00', now, db, me), []);
 });
 
 // ---------- ligações entre as telas ----------

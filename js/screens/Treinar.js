@@ -1,6 +1,7 @@
 // Modo treino: uma série por vez, botão grande, vídeo na tela e o descanso cronometrado.
 // Tudo é salvo a cada toque, então dá para fechar o app no meio e continuar depois.
 
+import { tr } from '../i18n.js';
 import { html, cls, confirmBox, num, readNumber, useEffect, useRef, useState } from '../ui.js';
 import { db, get, patch, put, remove } from '../store.js';
 import { go, link } from '../router.js';
@@ -105,11 +106,11 @@ function Live({ workout, session, onFinish }) {
   const finish = async () => {
     const done = sessionSets(session);
     if (!done) {
-      const ok = await confirmBox({ title: 'Sair sem registrar?', text: 'Você ainda não terminou nenhuma série.', confirm: 'Sair do treino', cancel: 'Continuar' });
+      const ok = await confirmBox({ title: tr('Sair sem registrar?'), text: tr('Você ainda não terminou nenhuma série.'), confirm: tr('Sair do treino'), cancel: tr('Continuar') });
       if (ok) { remove('sessions', session.id); go('treinos', workout.id); }
       return;
     }
-    if (left && !(await confirmBox({ title: 'Terminar agora?', text: `${left === 1 ? 'Falta 1 série' : `Faltam ${left} séries`}. O que você já fez fica registrado.`, confirm: 'Terminar treino', cancel: 'Continuar' }))) return;
+    if (left && !(await confirmBox({ title: tr('Terminar agora?'), text: tr`${left === 1 ? tr('Falta 1 série') : tr`Faltam ${left} séries`}. O que você já fez fica registrado.`, confirm: tr('Terminar treino'), cancel: tr('Continuar') }))) return;
     const minutes = Math.min(300, Math.max(1, Math.round((Date.now() - new Date(session.startedAt)) / 60000)));
     save({ finishedAt: new Date().toISOString(), timer: null, minutes });
     onFinish(session.id);
@@ -123,7 +124,7 @@ function Live({ workout, session, onFinish }) {
     </header>
     <${SegBar} height=${38} label="Exercícios do treino" parts=${session.exercises.map((e, i) => {
     const part = e.sets.filter((s) => s.done).length / e.sets.length;
-    return { key: i, size: e.sets.length, fill: part, text: e.name, title: `${e.name}, ${Math.round(part * 100)}% feito`, onClick: () => jump(i) };
+    return { key: i, size: e.sets.length, fill: part, text: e.name, title: tr`${e.name}, ${Math.round(part * 100)}% feito`, onClick: () => jump(i) };
   })} />
     <div class="live-body">
       <section class="stack live-media">
@@ -138,26 +139,26 @@ function Live({ workout, session, onFinish }) {
         <${Panel} plain=${true} title="Exercícios"><ol class="live-plan">
           ${session.exercises.map((e, i) => html`<li key=${i} class=${cls(i === index && 'is-now')}>
             <button onClick=${() => jump(i)}>${e.name}</button>
-            <span class="live-dots" role="img" aria-label=${`${e.sets.filter((s) => s.done).length} de ${e.sets.length} séries`}>${e.sets.map((s, j) => html`<i key=${j} class=${cls(s.done && 'is-done')}></i>`)}</span>
+            <span class="live-dots" role="img" aria-label=${tr`${e.sets.filter((s) => s.done).length} de ${e.sets.length} séries`}>${e.sets.map((s, j) => html`<i key=${j} class=${cls(s.done && 'is-done')}></i>`)}</span>
           </li>`)}
         </ol><//>
       </section>
       <${Panel} class="live-set">
         ${set ? html`
-          <h2 class="h2">${editing != null ? 'Corrigir série' : 'Série'} ${current + 1}${editing == null ? ` de ${exercise.sets.length}` : ''}</h2>
+          <h2 class="h2">${editing != null ? tr('Corrigir série') : tr('Série')} ${current + 1}${editing == null ? tr` de ${exercise.sets.length}` : ''}</h2>
           <div class="live-values">
             <${Dial} label="Carga em kg" value=${set.load} step=${2.5} onChange=${(load) => change({ load })} />
             ${!timed && html`<${Dial} label="Repetições" value=${set.reps} step=${1} onChange=${(reps) => change({ reps })} />`}
           </div>
           ${timed && editing == null
     ? html`<div class="stack-s"><button class="btn live-go" onClick=${countdown}>Contar ${restText(timed)}</button><div><button class="textbtn" onClick=${complete}>Já fiz, marcar como feita</button></div></div>`
-    : html`<button class="btn live-go" onClick=${complete}>${editing != null ? 'Pronto' : 'Terminei a série'}</button>`}`
+    : html`<button class="btn live-go" onClick=${complete}>${editing != null ? tr('Pronto') : tr('Terminei a série')}</button>`}`
     : html`<h2 class="h2">Exercício completo</h2>
           ${left ? html`<button class="btn live-go" onClick=${() => save({ index: session.exercises.findIndex((e) => e.sets.some((s) => !s.done)) })}>Próximo exercício</button>` : html`<button class="btn live-go" onClick=${finish}>Terminar treino</button>`}`}
         <ol class="live-list">
           ${exercise.sets.map((s, i) => html`<li key=${i} class=${cls(s.done && 'is-done', i === current && 'is-now')}>
             <b>${i + 1}</b>
-            <span class="grow">${s.load ? `${num(s.load, 1)} kg` : 'sem carga'}${timed ? `, ${restText(timed)}` : ` x ${s.reps}`}</span>
+            <span class="grow">${s.load ? `${num(s.load, 1)} kg` : tr('sem carga')}${timed ? `, ${restText(timed)}` : ` x ${s.reps}`}</span>
             ${s.done ? html`<button class="textbtn small" onClick=${() => setEditing(i)}>Corrigir</button>` : i === current && html`<span class="small strong">agora</span>`}
           </li>`)}
         </ol>
@@ -165,7 +166,7 @@ function Live({ workout, session, onFinish }) {
       <//>
     </div>
     ${session.timer && html`<${Timer} key=${session.timer.until} timer=${session.timer}
-      next=${pending >= 0 ? `${exercise.name}, série ${pending + 1}` : ''}
+      next=${pending >= 0 ? tr`${exercise.name}, série ${pending + 1}` : ''}
       onMore=${() => save({ timer: { ...session.timer, until: session.timer.until + 15000, total: session.timer.total + 15 } })}
       onEnd=${() => (session.timer.kind === 'serie' ? complete() : save({ timer: null }))}
       onCancel=${() => save({ timer: null })} />`}
@@ -183,9 +184,9 @@ function Dial({ label, value, step, onChange }) {
   return html`<div class="dial" role="group" aria-label=${label}>
     <span class="strong">${label}</span>
     <div>
-      <button aria-label=${`Diminuir ${label.toLowerCase()}`} onClick=${() => set((Math.ceil(value / step - 1e-9) - 1) * step)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M5 12h14" /></svg></button>
+      <button aria-label=${tr`Diminuir ${label.toLowerCase()}`} onClick=${() => set((Math.ceil(value / step - 1e-9) - 1) * step)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M5 12h14" /></svg></button>
       <label><span class="sr">${label}</span><input inputmode="decimal" value=${text ?? num(value, 2)} onFocus=${(e) => e.target.select()} onInput=${(e) => { setText(e.target.value); const v = readNumber(e.target.value); if (v != null) set(v); }} onBlur=${() => setText(null)} /></label>
-      <button aria-label=${`Aumentar ${label.toLowerCase()}`} onClick=${() => set((Math.floor(value / step + 1e-9) + 1) * step)}><${Icon} name="novo" size=${26} /></button>
+      <button aria-label=${tr`Aumentar ${label.toLowerCase()}`} onClick=${() => set((Math.floor(value / step + 1e-9) + 1) * step)}><${Icon} name="novo" size=${26} /></button>
     </div>
   </div>`;
 }
@@ -208,15 +209,15 @@ function Timer({ timer, next, onMore, onEnd, onCancel }) {
     if (working) onEnd();
   }, [left > 0]);
 
-  return html`<aside class="panel is-solid timer" data-c=${left <= 0 ? 'verde' : working ? 'vermelho' : 'indigo'} role="timer" aria-label=${working ? 'Tempo da série' : 'Descanso'}>
+  return html`<aside class="panel is-solid timer" data-c=${left <= 0 ? 'verde' : working ? 'vermelho' : 'indigo'} role="timer" aria-label=${working ? tr('Tempo da série') : tr('Descanso')}>
     <div class="timer-main">
-      <span class="timer-number">${left > 0 ? clock(Math.ceil(left)) : 'Vai!'}</span>
-      <div class="grow"><p class="strong">${left <= 0 ? next : working ? 'Segura firme' : 'Descanso'}</p>${left > 0 && !working && next && html`<p class="small">Depois: ${next}</p>`}</div>
+      <span class="timer-number">${left > 0 ? clock(Math.ceil(left)) : tr('Vai!')}</span>
+      <div class="grow"><p class="strong">${left <= 0 ? next : working ? tr('Segura firme') : tr('Descanso')}</p>${left > 0 && !working && next && html`<p class="small">Depois: ${next}</p>`}</div>
     </div>
     <${Bar} value=${(left / timer.total) * 100} height=${14} label="Tempo restante" />
     <div class="row">
       ${left > 0 && !working && html`<button class="btn line" onClick=${onMore}>Mais 15 s</button>`}
-      ${working ? html`<button class="btn line" onClick=${onCancel}>Parar</button>` : html`<button class="btn grow" onClick=${onEnd}>${left > 0 ? 'Pular descanso' : 'Começar série'}</button>`}
+      ${working ? html`<button class="btn line" onClick=${onCancel}>Parar</button>` : html`<button class="btn grow" onClick=${onEnd}>${left > 0 ? tr('Pular descanso') : tr('Começar série')}</button>`}
     </div>
   </aside>`;
 }
@@ -225,12 +226,12 @@ function Summary({ session }) {
   const best = records(session, db().sessions);
   const volume = sessionVolume(session);
   const run = trainingRun(db());
-  const facts = [['amarelo', '30', 'pontos'], ['vermelho', sessionSets(session), 'séries'], ['azul', duration(session.minutes), 'de treino'], volume && ['verde', num(volume), 'kg no total']].filter(Boolean);
+  const facts = [['amarelo', '30', tr('pontos')], ['vermelho', sessionSets(session), tr('séries')], ['azul', duration(session.minutes), tr('de treino')], volume && ['verde', num(volume), tr('kg no total')]].filter(Boolean);
   return html`<${Frame} class="live-end">
     <${Tile} color="verde" icon="ok" size=${88} class="live-won" />
     <h1 class="title">Treino feito</h1>
     <ul class="facts">${facts.map(([color, value, label]) => html`<${Fact} key=${label} color=${color} value=${value} label=${label} />`)}</ul>
-    ${best.length > 0 && html`<${Panel} color="amarelo" icon="trofeu" title=${best.length === 1 ? 'Recorde novo' : 'Recordes novos'}>
+    ${best.length > 0 && html`<${Panel} color="amarelo" icon="trofeu" title=${best.length === 1 ? tr('Recorde novo') : tr('Recordes novos')}>
       <ul class="list">${best.map((r) => html`<li key=${r.name}><div class="item"><span class="grow strong">${r.name}</span><span>força estimada de ${num(r.now, 1)} kg, antes ${num(r.before, 1)} kg</span></div></li>`)}</ul><//>`}
     ${run >= 5 && html`<p class="measure">Já são ${run} dias seguidos de treino. Que tal descansar amanhã?</p>`}
     <div class="row"><a class="btn" href=${link('hoje')}>Voltar para Hoje</a><a class="btn line" href=${link('treinos')}>Ver treinos</a></div>

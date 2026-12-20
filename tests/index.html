@@ -15,10 +15,13 @@
 <body>
 <h1 id="summary">Rodando os testes</h1>
 <ol id="list"></ol>
+<p><a href="?">Português</a> | <a href="?en">English</a></p>
+<script>document.documentElement.dataset.lang = location.search === '?en' ? 'en' : 'pt';</script>
 <script type="module">
 import { cases } from './harness.js';
 
-const suites = ['./domain.test.js', './services.test.js', './ai.test.js'];
+// A versão em inglês tem os próprios testes: o idioma é escolhido uma vez, quando a página abre.
+const suites = location.search === '?en' ? ['./english.test.js'] : ['./domain.test.js', './services.test.js', './ai.test.js'];
 const list = document.getElementById('list');
 const failures = [];
 

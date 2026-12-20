@@ -1,9 +1,10 @@
 // Claro, escuro ou igual ao aparelho. A moldura do app pega a cor da tela que está aberta.
 
+import { tr } from './i18n.js';
 import { profile } from './store.js';
 import { PLACES } from './colors.js';
 
-export const THEMES = { claro: 'Claro', escuro: 'Escuro', auto: 'Igual ao aparelho' };
+export const THEMES = { claro: tr('Claro'), escuro: tr('Escuro'), auto: tr('Igual ao aparelho') };
 
 const system = matchMedia('(prefers-color-scheme: dark)');
 

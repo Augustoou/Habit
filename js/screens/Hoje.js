@@ -1,5 +1,6 @@
 // Hoje: a barra do dia, as tarefas em quadro ou por horário, os foguinhos e os cuidados (água, comida e sono).
 
+import { tr } from '../i18n.js';
 import { html, cls, num, toast, upper, useNow, useState } from '../ui.js';
 import { db, device, get, patch, profile, put, remove, saveDevice, saveProfile, shown } from '../store.js';
 import { go, link } from '../router.js';
@@ -23,13 +24,13 @@ import { WorkSheet } from '../components/WorkLog.js';
 import { FoodPanel, SleepPanel, WaterPanel } from '../components/Care.js';
 import { Chips, DayPicker, DurationField, Segmented, Text } from '../components/Form.js';
 
-const hello = (hour) => (hour < 5 || hour >= 18 ? 'Boa noite' : hour < 12 ? 'Bom dia' : 'Boa tarde');
+const hello = (hour) => (hour < 5 || hour >= 18 ? tr('Boa noite') : hour < 12 ? tr('Bom dia') : tr('Boa tarde'));
 const blank = (date) => ({ title: '', area: 'outro', effort: 'medio', minutes: 30, start: '', days: [], date, since: null, note: '' });
 
 function distance(date) {
   const days = diffDays(today(), date);
   if (Math.abs(days) < 2) return upper(relativeDay(date));
-  return days < 0 ? `Há ${-days} dias` : `Daqui a ${days} dias`;
+  return days < 0 ? tr`Há ${-days} dias` : tr`Daqui a ${days} dias`;
 }
 
 export default function Hoje({ route }) {
@@ -79,17 +80,17 @@ function Guide({ onTask }) {
   if (!profile().guide) return null;
   const d = db();
   const steps = [
-    { key: 'hoje', color: 'violeta', icon: 'ok', title: 'Marque a primeira tarefa', done: d.tasks.length, act: onTask },
-    { key: 'projetos', title: 'Crie um projeto e veja quando termina', done: d.projects.length, href: link('projetos', 'novo') },
-    { key: 'treinos', title: 'Monte ou envie sua ficha', done: d.workouts.length, href: link('treinos') },
-    { key: 'foguinhos', title: shown('habitos') ? 'Acenda o primeiro foguinho' : 'Comece a contar os dias sem o vício', done: d.streaks.length, href: link('foguinhos', 'novo') },
-    { key: 'comida', title: 'Registre o que comeu ou bebeu', done: d.meals.length + d.water.length, href: link('comida') },
-    { key: 'sono', title: 'Conte como dormiu', done: d.sleep.length, href: link('sono') },
+    { key: 'hoje', color: 'violeta', icon: 'ok', title: tr('Marque a primeira tarefa'), done: d.tasks.length, act: onTask },
+    { key: 'projetos', title: tr('Crie um projeto e veja quando termina'), done: d.projects.length, href: link('projetos', 'novo') },
+    { key: 'treinos', title: tr('Monte ou envie sua ficha'), done: d.workouts.length, href: link('treinos') },
+    { key: 'foguinhos', title: shown('habitos') ? tr('Acenda o primeiro foguinho') : tr('Comece a contar os dias sem o vício'), done: d.streaks.length, href: link('foguinhos', 'novo') },
+    { key: 'comida', title: tr('Registre o que comeu ou bebeu'), done: d.meals.length + d.water.length, href: link('comida') },
+    { key: 'sono', title: tr('Conte como dormiu'), done: d.sleep.length, href: link('sono') },
   ].filter((s) => shown(s.key)).map((s) => ({ color: PLACES[s.key].color, icon: s.key, ...s }));
   const left = steps.filter((s) => !s.done);
   if (!left.length) return null;
-  return html`<${Panel} plain=${true} title="Para começar" note=${`${steps.length - left.length} de ${steps.length}`}>
-    <${SegBar} height=${16} label=${`${steps.length - left.length} de ${steps.length} passos feitos`} parts=${steps.map((s) => ({ key: s.key, size: 1, fill: s.done ? 1 : 0, color: s.color, title: s.title }))} />
+  return html`<${Panel} plain=${true} title="Para começar" note=${tr`${steps.length - left.length} de ${steps.length}`}>
+    <${SegBar} height=${16} label=${tr`${steps.length - left.length} de ${steps.length} passos feitos`} parts=${steps.map((s) => ({ key: s.key, size: 1, fill: s.done ? 1 : 0, color: s.color, title: s.title }))} />
     <div class="more guide">${left.map((s) => {
     const inside = html`<${Tile} icon=${s.icon} size=${34} /><span>${s.title}</span>`;
     return s.act ? html`<button key=${s.key} data-c=${s.color} onClick=${s.act}>${inside}</button>` : html`<a key=${s.key} data-c=${s.color} href=${s.href}>${inside}</a>`;
@@ -105,17 +106,17 @@ function DayBar({ energy, points, onOpen }) {
   const { list, planned, capacity, percent, free, over, reasons } = energy;
   const left = list.filter((o) => !o.done).length;
   const heavy = imbalance(list);
-  const status = !list.length ? 'Seu dia está livre' : !left ? 'Tudo feito' : left === 1 ? 'Falta 1 tarefa' : `Faltam ${left} tarefas`;
-  const room = over ? `Passou ${duration(over)} do seu limite` : free < 5 ? 'Você chegou ao seu limite' : list.length ? `Ainda cabem ${duration(free)} de esforço` : `Cabem ${duration(free)} de esforço`;
+  const status = !list.length ? tr('Seu dia está livre') : !left ? tr('Tudo feito') : left === 1 ? tr('Falta 1 tarefa') : tr`Faltam ${left} tarefas`;
+  const room = over ? tr`Passou ${duration(over)} do seu limite` : free < 5 ? tr('Você chegou ao seu limite') : list.length ? tr`Ainda cabem ${duration(free)} de esforço` : tr`Cabem ${duration(free)} de esforço`;
   const notes = [
-    reasons.length > 0 && `Limite de ${duration(capacity)} hoje, por causa de ${reasons.join(' e ')}.`,
-    heavy && `Quase tudo no dia é ${AREAS[heavy.area].label.toLowerCase()}. Deixe um espaço para descansar a cabeça.`,
+    reasons.length > 0 && tr`Limite de ${duration(capacity)} hoje, por causa de ${reasons.join(tr(' e '))}.`,
+    heavy && tr`Quase tudo no dia é ${AREAS[heavy.area].label.toLowerCase()}. Deixe um espaço para descansar a cabeça.`,
   ].filter(Boolean);
-  return html`<${Meter} color="violeta" label="Progresso do dia" value=${percent} unit="%" title=${status} text=${points ? `${num(points)} pontos até agora` : 'Cada tarefa feita pinta um pedaço da barra'}
+  return html`<${Meter} color="violeta" label="Progresso do dia" value=${percent} unit="%" title=${status} text=${points ? tr`${num(points)} pontos até agora` : tr('Cada tarefa feita pinta um pedaço da barra')}
     tag=${html`<p class=${cls('tag', over && 'is-solid')} data-c=${over ? 'vermelho' : null}>${room}</p>`}>
-    <${SegBar} height=${46} label=${`${percent}% do dia cumprido. ${room}.`} free=${free} limit=${over ? capacity / planned : null} parts=${list.map((o) => ({
+    <${SegBar} height=${46} label=${tr`${percent}% do dia cumprido. ${room}.`} free=${free} limit=${over ? capacity / planned : null} parts=${list.map((o) => ({
     key: o.key, size: costOf(o.minutes, o.effort), fill: o.ratio, color: o.color, text: o.title, onClick: () => onOpen(o),
-    title: `${o.title}, ${duration(o.minutes)}, esforço ${EFFORTS[o.effort].label.toLowerCase()}${o.done ? ', feito' : ''}`,
+    title: tr`${o.title}, ${duration(o.minutes)}, esforço ${EFFORTS[o.effort].label.toLowerCase()}${o.done ? tr(', feito') : ''}`,
   }))} />
     ${notes.length > 0 && html`<p class="small mute">${notes.join(' ')}</p>`}
   <//>`;
@@ -134,7 +135,7 @@ function setState(item, date, state) {
 function skip(key, date, title) {
   const id = logId(key, date);
   put('taskLogs', { id, key, date, done: false, skipped: true });
-  toast(`${title} ficou para outro dia`, { action: 'Desfazer', onAction: () => remove('taskLogs', id) });
+  toast(tr`${title} ficou para outro dia`, { action: tr('Desfazer'), onAction: () => remove('taskLogs', id) });
 }
 
 function Quick({ date, onEdit }) {
@@ -153,7 +154,7 @@ function Quick({ date, onEdit }) {
     if (!found.title || !found.minutes || !checkFit(draft, db(), profile()).ok) { onEdit(draft); return; }
     const saved = saveTask(draft);
     const when = draft.days.length ? '' : ` ${relativeDay(draft.date)}`;
-    toast(`Adicionada${when}${draft.start ? ` às ${draft.start}` : ''}`, { action: 'Desfazer', onAction: () => remove('tasks', saved.id) });
+    toast(tr`Adicionada${when}${draft.start ? tr` às ${draft.start}` : ''}`, { action: tr('Desfazer'), onAction: () => remove('tasks', saved.id) });
   };
   return html`<form class="quick" onSubmit=${submit}>
     <label><span class="sr">Nova tarefa</span>
@@ -162,7 +163,7 @@ function Quick({ date, onEdit }) {
   </form>`;
 }
 
-const VIEWS = [['quadro', 'Quadro', 'quadro'], ['horarios', 'Horários', 'relogio']];
+const VIEWS = [['quadro', tr('Quadro'), 'quadro'], ['horarios', tr('Horários'), 'relogio']];
 
 function Tasks({ list, date, now, onEdit, ...actions }) {
   const [view, setView] = useState(() => device().dayView || (matchMedia('(min-width: 900px)').matches ? 'quadro' : 'horarios'));
@@ -175,15 +176,15 @@ function Tasks({ list, date, now, onEdit, ...actions }) {
   </section>`;
 }
 
-const CHECK_LABEL = { task: 'Concluir', workout: 'Começar', project: 'Registrar horas em' };
+const CHECK_LABEL = { task: tr('Concluir'), workout: tr('Começar'), project: tr('Registrar horas em') };
 
 const Check = ({ item, date, onCheck }) => html`<button class="check" role="checkbox" aria-checked=${String(item.done)} aria-label=${`${CHECK_LABEL[item.source]} ${item.title}`}
   disabled=${date > today()} onClick=${() => onCheck(item)}><${Icon} name="ok" size=${17} /></button>`;
 
 const isLate = (item, date, now) => !item.done && !item.doing && item.start && date === today() && toMinutes(item.start) < now.getHours() * 60 + now.getMinutes();
-const timeText = (item) => (item.logged && !item.done ? `${duration(item.logged)} de ${duration(item.minutes)}` : duration(item.minutes));
+const timeText = (item) => (item.logged && !item.done ? tr`${duration(item.logged)} de ${duration(item.minutes)}` : duration(item.minutes));
 
-const LANES = [['todo', 'A fazer', 'cinza'], ['doing', 'Em andamento', 'azul'], ['done', 'Feito', 'verde']];
+const LANES = [['todo', tr('A fazer'), 'cinza'], ['doing', tr('Em andamento'), 'azul'], ['done', tr('Feito'), 'verde']];
 const laneOf = (item) => (item.done ? 'done' : item.doing ? 'doing' : 'todo');
 
 /** Três colunas, como num quadro de papel. No computador, as tarefas são arrastadas de uma para outra. */
@@ -212,12 +213,12 @@ function Card({ item, date, late, onCheck, onOpen, onMove }) {
   if (item.done) return html`<li class="card is-done" data-c=${item.color} ...${drag}><div class="card-top">${top}</div></li>`;
   return html`<li class="card" data-c=${item.color} ...${drag}>
     <div class="card-top">${top}
-      ${!item.doing && date === today() && html`<button class="iconbtn card-start" aria-label=${`Começar ${item.title}`} title="Começar agora" onClick=${() => onMove(item, 'doing')}><${Icon} name="tocar" size=${18} /></button>`}
+      ${!item.doing && date === today() && html`<button class="iconbtn card-start" aria-label=${tr`Começar ${item.title}`} title="Começar agora" onClick=${() => onMove(item, 'doing')}><${Icon} name="tocar" size=${18} /></button>`}
     </div>
     ${item.logged > 0 && html`<${Bar} value=${item.ratio * 100} height=${9} label="Horas de hoje" />`}
     <div class="card-meta">
       <span class="tag">${AREAS[item.area].label}</span>
-      <span class=${cls('meta', late && 'is-late')} title=${late ? 'O horário já passou' : null}><${Icon} name="relogio" size=${16} />${item.start ? `${item.start}, ` : ''}${timeText(item)}</span>
+      <span class=${cls('meta', late && 'is-late')} title=${late ? tr('O horário já passou') : null}><${Icon} name="relogio" size=${16} />${item.start ? `${item.start}, ` : ''}${timeText(item)}</span>
       <span class="meta flag" data-c=${EFFORTS[item.effort].color} title="Esforço"><${Icon} name="bandeira" size=${16} />${EFFORTS[item.effort].label}</span>
     </div>
   </li>`;
@@ -257,13 +258,13 @@ function Timeline({ list, date, now, onCheck, onOpen }) {
 function ItemSheet({ item, date, onClose, onWork }) {
   const workout = item.source === 'workout';
   return html`<${Sheet} color=${item.color} title=${item.title} onClose=${onClose}>
-    <p>${duration(item.minutes)} de ${AREAS[item.area].label.toLowerCase()}${item.start ? `, às ${item.start}` : ''}. ${item.done ? 'Feito.' : item.logged ? `Você já fez ${duration(item.logged)}.` : item.note ? `São ${item.note}.` : ''}</p>
+    <p>${duration(item.minutes)} de ${AREAS[item.area].label.toLowerCase()}${item.start ? tr`, às ${item.start}` : ''}. ${item.done ? tr('Feito.') : item.logged ? tr`Você já fez ${duration(item.logged)}.` : item.note ? tr`São ${item.note}.` : ''}</p>
     ${item.logged > 0 && html`<${Bar} value=${item.ratio * 100} height=${14} label="Horas de hoje" />`}
     <div class="stack-s">
       ${workout ? !item.done && date === today() && html`<a class="btn wide" href=${link('treinar', item.id)}>Começar treino</a>`
     : date <= today() && html`<button class="btn wide" onClick=${onWork}>Registrar horas</button>`}
-      <a class="btn line wide" href=${link(workout ? 'treinos' : 'projetos', item.id)}>${workout ? 'Ver ficha' : 'Ver projeto'}</a>
-      ${!item.done && !item.logged && html`<button class="btn line wide" onClick=${() => { skip(item.key, date, item.title); onClose(); }}>Pular ${date === today() ? 'hoje' : 'neste dia'}</button>`}
+      <a class="btn line wide" href=${link(workout ? 'treinos' : 'projetos', item.id)}>${workout ? tr('Ver ficha') : tr('Ver projeto')}</a>
+      ${!item.done && !item.logged && html`<button class="btn line wide" onClick=${() => { skip(item.key, date, item.title); onClose(); }}>Pular ${date === today() ? 'hoje' : tr('neste dia')}</button>`}
     </div>
   <//>`;
 }
@@ -288,7 +289,7 @@ export function TaskSheet({ draft, date, onClose, onSaved }) {
 
   const save = () => {
     saveTask({ ...task, title: task.title.trim(), days: repeat ? task.days : [], date: repeat ? null : task.date, since: repeat ? task.since || today() : null });
-    toast(task.id ? 'Tarefa atualizada' : 'Tarefa adicionada');
+    toast(task.id ? tr('Tarefa atualizada') : tr('Tarefa adicionada'));
     onSaved?.();
     onClose();
   };
@@ -297,13 +298,13 @@ export function TaskSheet({ draft, date, onClose, onSaved }) {
     const ends = draft.days?.length && draft.since < today();
     const undo = ends ? () => patch('tasks', task.id, { until: null }) : remove('tasks', task.id);
     if (ends) patch('tasks', task.id, { until: addDays(today(), -1) });
-    toast('Tarefa excluída', { action: 'Desfazer', onAction: undo });
+    toast(tr('Tarefa excluída'), { action: tr('Desfazer'), onAction: undo });
     onClose();
   };
   const suggest = () => {
     const now = new Date();
     const start = suggestStart(ask, db(), profile(), task.date === today() ? now.getHours() * 60 + now.getMinutes() : null);
-    if (start == null) toast('Não sobrou horário livre antes de dormir.');
+    if (start == null) toast(tr('Não sobrou horário livre antes de dormir.'));
     else set({ start: toClock(start) });
   };
 
@@ -315,10 +316,10 @@ export function TaskSheet({ draft, date, onClose, onSaved }) {
       ${task.id && html`<button class="btn line" onClick=${erase}>Excluir</button>`}
     </div>`;
 
-  return html`<${Sheet} color=${AREAS[task.area].color} title=${task.id ? 'Editar tarefa' : 'Nova tarefa'} onClose=${onClose} footer=${footer}>
+  return html`<${Sheet} color=${AREAS[task.area].color} title=${task.id ? tr('Editar tarefa') : tr('Nova tarefa')} onClose=${onClose} footer=${footer}>
     <${Text} label="O que você vai fazer" value=${task.title} onChange=${rename} autofocus=${!task.title} />
     <${Chips} label="Área" value=${task.area} onChange=${(area) => { setAreaPicked(true); set({ area }); }} options=${Object.entries(AREAS).map(([key, a]) => [key, a.label, a.color])} />
-    <${Segmented} label="Quando" value=${repeat} onChange=${pickRepeat} options=${[[false, 'Um dia'], [true, 'Toda semana']]} />
+    <${Segmented} label="Quando" value=${repeat} onChange=${pickRepeat} options=${[[false, tr('Um dia')], [true, tr('Toda semana')]]} />
     ${repeat
     ? html`<${DayPicker} value=${task.days} onChange=${(days) => set({ days })} />`
     : html`<${Text} label="Dia" type="date" value=${task.date} onChange=${(value) => value && set({ date: value })} />`}
@@ -327,7 +328,7 @@ export function TaskSheet({ draft, date, onClose, onSaved }) {
       <div><button class="textbtn" onClick=${suggest}>Sugerir um horário livre</button></div>
     </div>
     <${DurationField} value=${task.minutes} onChange=${(minutes) => set({ minutes })} />
-    <${Segmented} label="Esforço" value=${task.effort} onChange=${(effort) => set({ effort })} options=${Object.entries(EFFORTS).map(([key, e]) => [key, e.label])} hint=${`Exemplos: ${EFFORTS[task.effort].hint}.`} />
+    <${Segmented} label="Esforço" value=${task.effort} onChange=${(effort) => set({ effort })} options=${Object.entries(EFFORTS).map(([key, e]) => [key, e.label])} hint=${tr`Exemplos: ${EFFORTS[task.effort].hint}.`} />
     ${task.id && draft.days?.length > 0 && html`<div><button class="textbtn" onClick=${() => { skip(`task:${task.id}`, date, task.title); onClose(); }}>Pular só ${relativeDay(date)}</button></div>`}
   <//>`;
 }
@@ -345,11 +346,11 @@ function Flames({ now }) {
     const status = streakStatus(streak, db(), goals, now);
     const quit = streak.kind === 'vicio';
     const lit = quit || status.count > 0;
-    const [count, unit] = quit ? quitNumber(status) : [status.count, status.count === 1 ? 'dia' : 'dias'];
-    const next = status.next ? `${status.next.inDays === 1 ? 'Falta 1 dia' : `Faltam ${status.next.inDays} dias`} para a próxima chama` : 'Última chama conquistada';
+    const [count, unit] = quit ? quitNumber(status) : [status.count, status.count === 1 ? tr('dia') : tr('dias')];
+    const next = status.next ? tr`${status.next.inDays === 1 ? tr('Falta 1 dia') : tr`Faltam ${status.next.inDays} dias`} para a próxima chama` : tr('Última chama conquistada');
     return html`<li key=${streak.id} class="fire" data-c=${lit ? 'laranja' : 'cinza'} style=${lit ? `--c:${FLAMES[Math.max(0, status.level)].tones[1]}` : ''}>
         <a href=${link('foguinhos', streak.id)}><${Flame} tight=${true} level=${status.level} size=${58} lit=${lit} />
-          <span><b class="big">${count}</b> <b>${unit}</b><span class="small">${quit ? `sem ${streak.name.toLowerCase()}` : streak.name}</span></span></a>
+          <span><b class="big">${count}</b> <b>${unit}</b><span class="small">${quit ? tr`sem ${streak.name.toLowerCase()}` : streak.name}</span></span></a>
         <div class="fire-next"><${Bar} value=${status.progress * 100} height=${9} label=${next} /><span>${next}</span></div>
         ${quit ? html`<a class="btn line small wide" href=${link('sos', streak.id)}>Estou quase cedendo</a>`
     : status.today === 'done' ? html`<p class="fire-done"><${Icon} name="ok" size=${18} />Feito hoje</p>`
@@ -375,7 +376,7 @@ function Care({ date, now }) {
 function WeekPeek({ date }) {
   const week = weekReport(date, db(), profile());
   if (!week.total) return null;
-  return html`<${Panel} color="amarelo" icon="semana" title="Sua semana" href=${link('semana')} note=${`${num(week.total)} pontos`}>
+  return html`<${Panel} color="amarelo" icon="semana" title="Sua semana" href=${link('semana')} note=${tr`${num(week.total)} pontos`}>
     <${WeekBars} days=${week.days} height=${92} />
     <a class="btn wide" href=${link('semana')}>Ver o que você fez</a>
   <//>`;

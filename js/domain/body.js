@@ -2,30 +2,31 @@
 // As contas usam fórmulas conhecidas (Mifflin-St Jeor, déficit moderado) e, quando existe
 // histórico suficiente, o ritmo real da pessoa. A IA explica o resultado, mas não faz a conta.
 
+import { locale, tr } from '../i18n.js';
 import { addDays, diffDays, formatBetween, formatDate, today, toKey, weekKeys } from './dates.js';
 
 export const EXPERIENCE = {
-  iniciante: { label: 'Começando', hint: 'menos de 1 ano' },
-  intermediario: { label: 'Intermediário', hint: '1 a 3 anos' },
-  avancado: { label: 'Avançado', hint: 'mais de 3 anos' },
+  iniciante: { label: tr('Começando'), hint: tr('menos de 1 ano') },
+  intermediario: { label: tr('Intermediário'), hint: tr('1 a 3 anos') },
+  avancado: { label: tr('Avançado'), hint: tr('mais de 3 anos') },
 };
 
 export const GOALS = {
-  ganhar: { label: 'Ganhar massa' },
-  perder: { label: 'Perder gordura' },
-  manter: { label: 'Manter e definir' },
+  ganhar: { label: tr('Ganhar massa') },
+  perder: { label: tr('Perder gordura') },
+  manter: { label: tr('Manter e definir') },
 };
 
 // cm por mês que um iniciante bem treinado costuma ganhar. São médias: servem de ponto de partida.
 export const MUSCLES = {
-  braco: { label: 'Braço', rate: 0.35 },
-  antebraco: { label: 'Antebraço', rate: 0.2 },
-  ombro: { label: 'Ombros', rate: 0.8 },
-  peito: { label: 'Peito', rate: 0.8 },
-  cintura: { label: 'Cintura', rate: 1, shrink: true },
-  quadril: { label: 'Quadril', rate: 0.6 },
-  coxa: { label: 'Coxa', rate: 0.6 },
-  panturrilha: { label: 'Panturrilha', rate: 0.2 },
+  braco: { label: tr('Braço'), rate: 0.35 },
+  antebraco: { label: tr('Antebraço'), rate: 0.2 },
+  ombro: { label: tr('Ombros'), rate: 0.8 },
+  peito: { label: tr('Peito'), rate: 0.8 },
+  cintura: { label: tr('Cintura'), rate: 1, shrink: true },
+  quadril: { label: tr('Quadril'), rate: 0.6 },
+  coxa: { label: tr('Coxa'), rate: 0.6 },
+  panturrilha: { label: tr('Panturrilha'), rate: 0.2 },
 };
 
 const EXPERIENCE_FACTOR = { iniciante: 1, intermediario: 0.5, avancado: 0.22 };
@@ -126,20 +127,20 @@ export function adherence(db, profile, date = today(), ideal = null) {
   const mealDays = new Set(meals.map((m) => m.date)).size;
   const parts = [];
 
-  const training = ideal === 'Treino' ? 1 : Math.max(0.35, Math.min(1.1, days / 4));
-  parts.push({ label: 'Treino', factor: training, text: `${String(days).replace('.', ',')} dias por semana` });
+  const training = ideal === tr('Treino') ? 1 : Math.max(0.35, Math.min(1.1, days / 4));
+  parts.push({ label: tr('Treino'), factor: training, text: tr`${days.toLocaleString(locale)} dias por semana` });
 
   let rest = 1;
   if (sleeps.length >= 3) {
     const average = sleeps.reduce((sum, s) => sum + s.minutes, 0) / sleeps.length;
-    rest = average >= 420 || ideal === 'Sono' ? 1 : average >= 360 ? 0.9 : 0.75;
-    parts.push({ label: 'Sono', factor: rest, text: `média de ${Math.floor(average / 60)}h${String(Math.round(average % 60)).padStart(2, '0')}` });
+    rest = average >= 420 || ideal === tr('Sono') ? 1 : average >= 360 ? 0.9 : 0.75;
+    parts.push({ label: tr('Sono'), factor: rest, text: tr`média de ${Math.floor(average / 60)}h${String(Math.round(average % 60)).padStart(2, '0')}` });
   }
   let food = 1;
   if (mealDays >= 3) {
     const average = meals.reduce((sum, m) => sum + (m.protein || 0), 0) / mealDays;
-    food = ideal === 'Proteína' ? 1 : Math.max(0.6, Math.min(1.05, 0.5 + (average / goals.protein) * 0.5));
-    parts.push({ label: 'Proteína', factor: food, text: `média de ${Math.round(average)} g por dia` });
+    food = ideal === tr('Proteína') ? 1 : Math.max(0.6, Math.min(1.05, 0.5 + (average / goals.protein) * 0.5));
+    parts.push({ label: tr('Proteína'), factor: food, text: tr`média de ${Math.round(average)} g por dia` });
   }
   return { factor: training * rest * food, parts };
 }
@@ -217,9 +218,9 @@ export function weekCalories(db, date = today()) {
 export const measuredToday = (db, date = toKey()) => db.measures.find((m) => m.date === date);
 
 const IMPROVE = {
-  Treino: () => 'Treinar 4 dias por semana',
-  Sono: () => 'Dormir pelo menos 7 horas',
-  'Proteína': (goals) => `Chegar na meta de ${goals.protein} g de proteína`,
+  [tr('Treino')]: () => tr('Treinar 4 dias por semana'),
+  [tr('Sono')]: () => tr('Dormir pelo menos 7 horas'),
+  [tr('Proteína')]: (goals) => tr`Chegar na meta de ${goals.protein} g de proteína`,
 };
 
 /**
@@ -233,34 +234,34 @@ export function bodyReport(db, profile, date = today()) {
   const open = muscles.filter((m) => !m.reached).sort((a, b) => b.weeks - a.weeks);
   const lead = weight?.date ? weight : open[0] || null;
   const { parts } = adherence(db, profile, date);
-  const n = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const n = (v) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
   const lines = [];
   const facts = [];
 
   const age = ageOf(profile);
-  facts.push(`Idade: ${age ?? 'não informada'}. Altura: ${profile.height ? `${profile.height} cm` : 'não informada'}. Experiência de treino: ${EXPERIENCE[profile.experience || 'iniciante'].label}. Objetivo: ${GOALS[profile.goal || 'manter'].label}.`);
-  if (weight?.unsafe === 'baixo-peso') lines.push(`${n(weight.target)} kg fica abaixo do peso considerado saudável para a sua altura, então o Habit não calcula essa meta. O mínimo seria ${weight.minimum} kg. Se a vontade de emagrecer está pesando, converse com um médico ou nutricionista.`);
-  if (weight?.unsafe === 'menor') lines.push('Antes dos 18 anos o corpo ainda está crescendo, e por isso o Habit não calcula perda de peso. Um nutricionista pode montar isso com você.');
-  if (weight?.reached) lines.push(`Você chegou aos ${n(weight.target)} kg que queria. Escolha a próxima meta ou mude o objetivo para manter.`);
-  if (weight?.date) facts.push(`Peso: ${n(weight.weight)} kg, quer ${n(weight.target)} kg. Ritmo previsto: ${n(Math.abs(weight.rate) * 4.345)} kg por mês. Previsão de chegada: ${formatDate(weight.date)}, ${formatBetween(weight.early, weight.late)}.${weight.usedHistory ? ' O ritmo real das últimas semanas entrou na conta.' : ''}`);
-  if (weight?.against) lines.push(`Seu peso está ${weight.observed > 0 ? 'subindo' : 'descendo'} nas últimas semanas, o contrário do objetivo. A data acima só vale se isso virar, e o que mais muda o peso é a comida.`);
-  for (const m of open) facts.push(`${MUSCLES[m.muscle].label}: ${n(m.size)} cm, quer ${n(m.target)} cm. Previsão: ${formatDate(m.date)}.`);
+  facts.push(tr`Idade: ${age ?? tr('não informada')}. Altura: ${profile.height ? tr`${profile.height} cm` : tr('não informada')}. Experiência de treino: ${EXPERIENCE[profile.experience || 'iniciante'].label}. Objetivo: ${GOALS[profile.goal || 'manter'].label}.`);
+  if (weight?.unsafe === 'baixo-peso') lines.push(tr`${n(weight.target)} kg fica abaixo do peso considerado saudável para a sua altura, então o Habit não calcula essa meta. O mínimo seria ${weight.minimum} kg. Se a vontade de emagrecer está pesando, converse com um médico ou nutricionista.`);
+  if (weight?.unsafe === 'menor') lines.push(tr('Antes dos 18 anos o corpo ainda está crescendo, e por isso o Habit não calcula perda de peso. Um nutricionista pode montar isso com você.'));
+  if (weight?.reached) lines.push(tr`Você chegou aos ${n(weight.target)} kg que queria. Escolha a próxima meta ou mude o objetivo para manter.`);
+  if (weight?.date) facts.push(tr`Peso: ${n(weight.weight)} kg, quer ${n(weight.target)} kg. Ritmo previsto: ${n(Math.abs(weight.rate) * 4.345)} kg por mês. Previsão de chegada: ${formatDate(weight.date)}, ${formatBetween(weight.early, weight.late)}.${weight.usedHistory ? tr(' O ritmo real das últimas semanas entrou na conta.') : ''}`);
+  if (weight?.against) lines.push(tr`Seu peso está ${weight.observed > 0 ? tr('subindo') : tr('descendo')} nas últimas semanas, o contrário do objetivo. A data acima só vale se isso virar, e o que mais muda o peso é a comida.`);
+  for (const m of open) facts.push(tr`${MUSCLES[m.muscle].label}: ${n(m.size)} cm, quer ${n(m.target)} cm. Previsão: ${formatDate(m.date)}.`);
 
   const worst = parts.filter((p) => p.factor < 0.95).sort((a, b) => a.factor - b.factor)[0];
   if (lead && worst) {
     const better = lead === weight ? weightForecast(db, profile, date, worst.label) : muscleForecast(lead.muscle, db, profile, date, worst.label);
     const saved = diffDays(better.date, lead.date);
     if (saved >= 7) {
-      const text = `${IMPROVE[worst.label](goals)} traria a data de ${formatDate(lead.date)} para ${formatDate(better.date)}.`;
-      lines.push(`${worst.label} é o que mais segura a previsão agora, com ${worst.text}. ${text}`);
-      facts.push(`O que mais atrasa: ${worst.label.toLowerCase()}, ${worst.text}. ${text}`);
+      const text = tr`${IMPROVE[worst.label](goals)} traria a data de ${formatDate(lead.date)} para ${formatDate(better.date)}.`;
+      lines.push(tr`${worst.label} é o que mais segura a previsão agora, com ${worst.text}. ${text}`);
+      facts.push(tr`O que mais atrasa: ${worst.label.toLowerCase()}, ${worst.text}. ${text}`);
     }
   } else if (lead) {
     lines.push(parts.length === 3
-      ? 'Treino, sono e comida estão a favor. Daqui para a frente é constância: forçar mais costuma terminar em lesão.'
-      : `${parts.map((p) => p.label).join(' e ')} a favor da data. ${['Sono', 'Proteína'].filter((l) => !parts.some((p) => p.label === l)).join(' e ')} ainda sem registro suficiente, e podem mudar a previsão.`);
+      ? tr('Treino, sono e comida estão a favor. Daqui para a frente é constância: forçar mais costuma terminar em lesão.')
+      : tr`${parts.map((p) => p.label).join(tr(' e '))} a favor da data. ${[tr('Sono'), tr('Proteína')].filter((l) => !parts.some((p) => p.label === l)).join(tr(' e '))} ainda sem registro suficiente, e podem mudar a previsão.`);
   }
   for (const p of parts) facts.push(`${p.label}: ${p.text}.`);
-  facts.push(`Meta diária: ${goals.kcal} kcal, ${goals.protein} g de proteína, ${goals.sleep / 60} horas de sono.`);
+  facts.push(tr`Meta diária: ${goals.kcal} kcal, ${goals.protein} g de proteína, ${goals.sleep / 60} horas de sono.`);
   return { weight, muscles, lead, parts, lines, facts: facts.join('\n') };
 }

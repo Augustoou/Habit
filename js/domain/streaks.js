@@ -2,40 +2,41 @@
 //  - 'habito': conta dias em que a regra escolhida pelo usuário foi cumprida;
 //  - 'vicio': conta o tempo corrido desde a última recaída, e a chama muda a cada mês.
 
+import { tr } from '../i18n.js';
 import { addDays, addMonths, diffDays, monthsBetween, today, toKey, weekday } from './dates.js';
 import { FLAMES, HABIT_STEPS, habitLevel, quitLevel } from './flames.js';
 import { occurrences } from './schedule.js';
 import { costOf } from './energy.js';
 
 export const RULES = {
-  manual: { label: 'Eu marco quando fizer', auto: false },
-  treino: { label: 'Concluir um treino', auto: true },
-  projeto: { label: 'Trabalhar em um projeto', auto: true, unit: 'min', preset: 30 },
-  tarefa: { label: 'Concluir uma tarefa', auto: true },
-  dia: { label: 'Cumprir parte do dia', auto: true, unit: '%', preset: 80 },
-  agua: { label: 'Bater a meta de água', auto: true },
-  comida: { label: 'Registrar o que comi', auto: true, unit: 'refeições', preset: 3 },
-  sono: { label: 'Dormir a meta de horas', auto: true },
+  manual: { label: tr('Eu marco quando fizer'), auto: false },
+  treino: { label: tr('Concluir um treino'), auto: true },
+  projeto: { label: tr('Trabalhar em um projeto'), auto: true, unit: 'min', preset: 30 },
+  tarefa: { label: tr('Concluir uma tarefa'), auto: true },
+  dia: { label: tr('Cumprir parte do dia'), auto: true, unit: '%', preset: 80 },
+  agua: { label: tr('Bater a meta de água'), auto: true },
+  comida: { label: tr('Registrar o que comi'), auto: true, unit: tr('refeições'), preset: 3 },
+  sono: { label: tr('Dormir a meta de horas'), auto: true },
 };
 
 /** Texto curto do que conta como cumprido, para a tela do foguinho. */
 export function ruleText(streak, db) {
   const target = streak.target;
   switch (streak.rule) {
-    case 'treino': return 'Conta quando você conclui um treino.';
+    case 'treino': return tr('Conta quando você conclui um treino.');
     case 'projeto': {
       const project = db.projects.find((p) => p.id === streak.refId);
-      return `Conta com ${target || 30} min em ${project ? project.name : 'qualquer projeto'}.`;
+      return tr`Conta com ${target || 30} min em ${project ? project.name : tr('qualquer projeto')}.`;
     }
     case 'tarefa': {
       const task = db.tasks.find((t) => t.id === streak.refId);
-      return task ? `Conta quando você conclui "${task.title}".` : 'Conta quando você conclui qualquer tarefa.';
+      return task ? tr`Conta quando você conclui "${task.title}".` : tr('Conta quando você conclui qualquer tarefa.');
     }
-    case 'dia': return `Conta quando você cumpre ${target || 80}% do dia.`;
-    case 'agua': return 'Conta quando você bate a meta de água.';
-    case 'comida': return `Conta com ${target || 3} refeições registradas.`;
-    case 'sono': return 'Conta quando você dorme a sua meta.';
-    default: return 'Você marca quando fizer.';
+    case 'dia': return tr`Conta quando você cumpre ${target || 80}% do dia.`;
+    case 'agua': return tr('Conta quando você bate a meta de água.');
+    case 'comida': return tr`Conta com ${target || 3} refeições registradas.`;
+    case 'sono': return tr('Conta quando você dorme a sua meta.');
+    default: return tr('Você marca quando fizer.');
   }
 }
 
@@ -143,7 +144,7 @@ export function phraseFor(streak, status, date = today()) {
     const options = FLAMES[status.level].quit;
     return options[Math.abs(diffDays('2024-01-01', date)) % options.length];
   }
-  if (status.level < 0) return status.best > 0 ? `Apagou, acontece. Seu recorde é ${status.best} ${status.best === 1 ? 'dia' : 'dias'}. Acenda de novo.` : 'Cumpra hoje para acender.';
+  if (status.level < 0) return status.best > 0 ? tr`Apagou, acontece. Seu recorde é ${status.best} ${status.best === 1 ? tr('dia') : tr('dias')}. Acenda de novo.` : tr('Cumpra hoje para acender.');
   return FLAMES[status.level].habit;
 }
 
@@ -153,8 +154,8 @@ export const plural = (count, one, many) => `${count} ${count === 1 ? one : many
 export function quitText(status, startedAt, now = new Date()) {
   if (status.months) {
     const rest = Math.floor((now - addMonths(new Date(startedAt), status.months)) / 86400000);
-    return rest ? `${plural(status.months, 'mês', 'meses')} e ${plural(rest, 'dia', 'dias')}` : plural(status.months, 'mês', 'meses');
+    return rest ? tr`${plural(status.months, tr('mês'), tr('meses'))} e ${plural(rest, tr('dia'), tr('dias'))}` : plural(status.months, tr('mês'), tr('meses'));
   }
-  if (status.days) return plural(status.days, 'dia', 'dias');
-  return status.hours ? plural(status.hours, 'hora', 'horas') : plural(status.minutes, 'minuto', 'minutos');
+  if (status.days) return plural(status.days, tr('dia'), tr('dias'));
+  return status.hours ? plural(status.hours, tr('hora'), tr('horas')) : plural(status.minutes, tr('minuto'), tr('minutos'));
 }

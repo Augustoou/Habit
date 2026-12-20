@@ -1,5 +1,6 @@
 // Texto escrito por uma IA: formatação simples e segura, e o bloco "pedir análise".
 
+import { tr } from '../i18n.js';
 import { html, useEffect, useRef, useState } from '../ui.js';
 import { link } from '../router.js';
 import { aiInfo, comment } from '../ai/index.js';
@@ -92,6 +93,6 @@ export function Analysis({ kind, title, lines, facts }) {
     </div>`}
     <div>${info.mode === 'basico'
     ? html`<a class="textbtn" href=${link('ajustes', 'ia')}>Ligar uma IA para comentar esses números</a>`
-    : !note?.busy && html`<button class="btn line" onClick=${ask}><${Icon} name="brilho" size=${20} />${note ? 'Pedir outra análise' : 'Pedir análise à IA'}</button>`}</div>
+    : !note?.busy && html`<button class="btn line" onClick=${ask}><${Icon} name="brilho" size=${20} />${note ? tr('Pedir outra análise') : tr('Pedir análise à IA')}</button>`}</div>
   <//>`;
 }

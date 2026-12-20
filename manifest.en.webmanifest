@@ -1,0 +1,27 @@
+{
+  "name": "Habit",
+  "short_name": "Habit",
+  "description": "Tasks, workouts, projects, sleep, food and streaks in one place, with a daily limit that protects you from burnout.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["productivity", "health", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New task", "url": "./#/hoje/nova", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Workouts", "url": "./#/treinos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Streaks", "url": "./#/foguinhos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Chat", "url": "./#/conversa", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "docs/en/today.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "The day in colorful bars" }
+  ]
+}

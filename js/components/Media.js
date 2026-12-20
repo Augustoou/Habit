@@ -1,5 +1,6 @@
 // Fotos, vídeos do aparelho e vídeos do YouTube, todos tocando dentro do app.
 
+import { tr } from '../i18n.js';
 import { html, toast, useEffect, useState } from '../ui.js';
 import { deleteMedia, mediaUrl, saveMedia } from '../store.js';
 import { FileButton } from './Form.js';
@@ -29,20 +30,20 @@ export function MediaView({ media, name, autoplay = false }) {
 
   if (!local) {
     if (playing) {
-      return html`<div class="media"><iframe title=${`Vídeo de ${name}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+      return html`<div class="media"><iframe title=${tr`Vídeo de ${name}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
         referrerpolicy="strict-origin-when-cross-origin"
         src=${`https://www.youtube-nocookie.com/embed/${media.id}?autoplay=1&rel=0&playsinline=1${media.start ? `&start=${media.start}` : ''}`}></iframe></div>`;
     }
-    return html`<button type="button" class="media media-play" aria-label=${`Tocar vídeo de ${name}`} onClick=${() => setPlaying(true)}>
+    return html`<button type="button" class="media media-play" aria-label=${tr`Tocar vídeo de ${name}`} onClick=${() => setPlaying(true)}>
       <img src=${`https://i.ytimg.com/vi/${media.id}/hqdefault.jpg`} alt="" loading="lazy" />
       <span><${Icon} name="tocar" size=${36} /></span>
     </button>`;
   }
-  if (url === null) return html`<div class="media media-missing"><p class="small">${media.type.startsWith('video/') ? 'Vídeo gravado fica só no aparelho em que foi adicionado. Para ver em todos, use um link do YouTube.' : 'Esta foto foi adicionada em outro aparelho e não chegou aqui. Verifique a internet ou adicione de novo.'}</p></div>`;
+  if (url === null) return html`<div class="media media-missing"><p class="small">${media.type.startsWith('video/') ? tr('Vídeo gravado fica só no aparelho em que foi adicionado. Para ver em todos, use um link do YouTube.') : tr('Esta foto foi adicionada em outro aparelho e não chegou aqui. Verifique a internet ou adicione de novo.')}</p></div>`;
   if (!url) return html`<div class="media"></div>`;
   return media.type.startsWith('video/')
-    ? html`<div class="media"><video src=${url} controls loop playsinline muted autoplay=${autoplay} aria-label=${`Vídeo de ${name}`}></video></div>`
-    : html`<div class="media"><img src=${url} alt=${`Foto de ${name}`} /></div>`;
+    ? html`<div class="media"><video src=${url} controls loop playsinline muted autoplay=${autoplay} aria-label=${tr`Vídeo de ${name}`}></video></div>`
+    : html`<div class="media"><img src=${url} alt=${tr`Foto de ${name}`} /></div>`;
 }
 
 /** Várias mídias do mesmo exercício, uma por vez. */
@@ -66,18 +67,18 @@ export function MediaField({ items = [], name, onChange }) {
     try {
       const saved = [];
       for (const file of files) {
-        if (!/^(image|video)\//.test(file.type)) { toast(`${file.name} não é foto nem vídeo.`); continue; }
+        if (!/^(image|video)\//.test(file.type)) { toast(tr`${file.name} não é foto nem vídeo.`); continue; }
         saved.push(await saveMedia(file));
       }
       onChange([...items, ...saved]);
     } catch {
-      toast('Não consegui guardar o arquivo. Pode faltar espaço no aparelho.');
+      toast(tr('Não consegui guardar o arquivo. Pode faltar espaço no aparelho.'));
     }
     setBusy(false);
   };
   const addLink = () => {
     const video = parseYouTube(link);
-    if (!video) { toast('Esse link não é de um vídeo do YouTube.'); return; }
+    if (!video) { toast(tr('Esse link não é de um vídeo do YouTube.')); return; }
     onChange([...items.filter((m) => m.id !== video.id), video]);
     setLink('');
   };
@@ -89,11 +90,11 @@ export function MediaField({ items = [], name, onChange }) {
   return html`<div class="field">
     <span class="label">Foto ou vídeo</span>
     ${items.map((media) => html`<div class="media-row" key=${media.id}>
-      <${MediaView} media=${media} name=${name || 'exercício'} />
+      <${MediaView} media=${media} name=${name || tr('exercício')} />
       <button type="button" class="textbtn" onClick=${() => drop(media)}>Tirar</button>
     </div>`)}
     <div class="row">
-      <${FileButton} accept="image/*,video/*" multiple=${true} onFile=${addFiles}><${Icon} name="foto" size=${20} />${busy ? 'Guardando' : 'Escolher arquivo'}<//>
+      <${FileButton} accept="image/*,video/*" multiple=${true} onFile=${addFiles}><${Icon} name="foto" size=${20} />${busy ? tr('Guardando') : tr('Escolher arquivo')}<//>
     </div>
     <div class="quick slim">
       <label><span class="sr">Link do YouTube</span><input class="input" type="url" inputmode="url" placeholder="Colar link do YouTube" value=${link}

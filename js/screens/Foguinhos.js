@@ -1,5 +1,6 @@
 // Foguinhos: hábitos em sequência e vícios largados. A chama muda conforme o tempo passa.
 
+import { lang, tr } from '../i18n.js';
 import { html, confirmBox, num, toast, useEffect, useNow, useState } from '../ui.js';
 import { db, get, patch, profile, remove, shown } from '../store.js';
 import { go, link } from '../router.js';
@@ -23,7 +24,7 @@ export default function Foguinhos({ route }) {
   if (route.id === 'novo') return html`<${StreakEditor} />`;
   if (route.id) {
     const streak = get('streaks', route.id);
-    if (!streak) return html`<${Page} title="Esse foguinho não existe mais" back=${[link('foguinhos'), 'Foguinhos']} />`;
+    if (!streak) return html`<${Page} title="Esse foguinho não existe mais" back=${[link('foguinhos'), tr('Foguinhos')]} />`;
     if (route.extra === 'editar') return html`<${StreakEditor} key=${streak.id} streak=${streak} />`;
     return html`<${streak.kind === 'vicio' ? Quit : Habit} key=${streak.id} streak=${streak} />`;
   }
@@ -46,7 +47,7 @@ function List() {
     : html`<div class="empty">
         <${Flame} level=${0} size=${150} />
         <h2 class="h2">Acenda o seu primeiro foguinho</h2>
-        <p>Escolha algo para fazer em sequência${shown('vicio') ? ' ou um vício para largar' : ''}. A chama nasce pequena e vira outra conforme os dias passam.</p>
+        <p>Escolha algo para fazer em sequência${shown('vicio') ? tr(' ou um vício para largar') : ''}. A chama nasce pequena e vira outra conforme os dias passam.</p>
         <a class="btn" href=${link('foguinhos', 'novo')}>Criar foguinho</a>
       </div>`}
   <//>`;
@@ -55,11 +56,11 @@ function List() {
 function Hearth({ streak, status }) {
   const quit = streak.kind === 'vicio';
   const lit = quit || status.count > 0;
-  const [count, unit] = quit ? quitNumber(status) : [status.count, status.count === 1 ? 'dia seguido' : 'dias seguidos'];
+  const [count, unit] = quit ? quitNumber(status) : [status.count, status.count === 1 ? tr('dia seguido') : tr('dias seguidos')];
   return html`<li class="hearth" ...${flameTint(status.level, lit)}>
     <a class="hearth-top" href=${link('foguinhos', streak.id)}>
       <${Flame} tight=${true} level=${status.level} size=${128} lit=${lit} />
-      <span class="grow"><b class="huge">${count}</b><b>${unit}</b><span>${quit ? `sem ${streak.name.toLowerCase()}` : streak.name}</span></span>
+      <span class="grow"><b class="huge">${count}</b><b>${unit}</b><span>${quit ? tr`sem ${streak.name.toLowerCase()}` : streak.name}</span></span>
     </a>
     <p class="hearth-phrase">${phraseFor(streak, status)}</p>
     <${NextFlame} status=${status} />
@@ -67,7 +68,7 @@ function Hearth({ streak, status }) {
   </li>`;
 }
 
-const WHERE = { treino: ['Ir para Treinos', 'treinos'], projeto: ['Ir para Projetos', 'projetos'], tarefa: ['Ir para Hoje', 'hoje'], dia: ['Ir para Hoje', 'hoje'], agua: ['Registrar água', 'comida'], comida: ['Registrar refeição', 'comida'], sono: ['Registrar sono', 'sono'] };
+const WHERE = { treino: [tr('Ir para Treinos'), 'treinos'], projeto: [tr('Ir para Projetos'), 'projetos'], tarefa: [tr('Ir para Hoje'), 'hoje'], dia: [tr('Ir para Hoje'), 'hoje'], agua: [tr('Registrar água'), 'comida'], comida: [tr('Registrar refeição'), 'comida'], sono: [tr('Registrar sono'), 'sono'] };
 
 /** O que dá para fazer agora: marcar, ir até onde a regra se cumpre ou pedir socorro. */
 function Action({ streak, status, children }) {
@@ -85,7 +86,7 @@ function Action({ streak, status, children }) {
 /** O bloco grande da chama, no topo de cada foguinho. */
 function Hero({ level, lit, count, unit, phrase, children }) {
   return html`<section class="hero" ...${flameTint(level, lit)}>
-    <${Flame} tight=${true} level=${level} size=${250} lit=${lit} label=${lit ? `Chama ${flameName(Math.max(0, level))}` : 'Chama apagada'} />
+    <${Flame} tight=${true} level=${level} size=${250} lit=${lit} label=${lit ? tr`Chama ${flameName(Math.max(0, level))}` : tr('Chama apagada')} />
     <div class="stack-s">
       <p class="hero-count"><b class="huge">${count}</b><span class="h2">${unit}</span></p>
       <p class="lead">${phrase}</p>
@@ -104,9 +105,9 @@ function lastWeeks(read) {
 }
 
 async function erase(streak) {
-  if (!(await confirmBox({ title: `Excluir ${streak.name}?`, text: 'A contagem e o histórico saem junto.', confirm: 'Excluir foguinho' }))) return;
+  if (!(await confirmBox({ title: tr`Excluir ${streak.name}?`, text: tr('A contagem e o histórico saem junto.'), confirm: tr('Excluir foguinho') }))) return;
   const undo = remove('streaks', streak.id);
-  toast('Foguinho excluído', { action: 'Desfazer', onAction: undo });
+  toast(tr('Foguinho excluído'), { action: tr('Desfazer'), onAction: undo });
   go('foguinhos');
 }
 
@@ -120,15 +121,15 @@ function Habit({ streak }) {
   const status = streakStatus(streak, db(), goals);
   const total = db().streakLogs.filter((l) => l.streakId === streak.id && l.done).length;
 
-  return html`<${Page} title=${streak.name} lead=${ruleText(streak, db())} back=${[link('foguinhos'), 'Foguinhos']} actions=${html`<${Edit} streak=${streak} />`}
+  return html`<${Page} title=${streak.name} lead=${ruleText(streak, db())} back=${[link('foguinhos'), tr('Foguinhos')]} actions=${html`<${Edit} streak=${streak} />`}
     side=${html`<${Collection} level=${Math.max(status.level, habitLevel(status.best))} />`}>
-    <${Hero} level=${status.level} lit=${status.count > 0} count=${status.count} unit=${status.count === 1 ? 'dia seguido' : 'dias seguidos'} phrase=${phraseFor(streak, status)}>
+    <${Hero} level=${status.level} lit=${status.count > 0} count=${status.count} unit=${status.count === 1 ? tr('dia seguido') : tr('dias seguidos')} phrase=${phraseFor(streak, status)}>
       <${NextFlame} status=${status} />
       <${Action} streak=${streak} status=${status} />
     <//>
     <ul class="facts">
-      <${Fact} color="amarelo" value=${status.best} label=${status.best === 1 ? 'dia de recorde' : 'dias de recorde'} />
-      ${streak.rule === 'manual' && total > 0 && html`<${Fact} color="verde" value=${total} label=${total === 1 ? 'dia marcado no total' : 'dias marcados no total'} />`}
+      <${Fact} color="amarelo" value=${status.best} label=${status.best === 1 ? tr('dia de recorde') : tr('dias de recorde')} />
+      ${streak.rule === 'manual' && total > 0 && html`<${Fact} color="verde" value=${total} label=${total === 1 ? tr('dia marcado no total') : tr('dias marcados no total')} />`}
     </ul>
     <${Panel} title="Últimas cinco semanas" ...${flameTint(status.level, status.count > 0)}>
       <${Calendar} label="Dias cumpridos" days=${lastWeeks((date) => (date < streak.since ? 'before' : dayStatus(streak, date, db(), goals)))} onPick=${(date) => markDay(streak, date)} />
@@ -148,22 +149,22 @@ function Quit({ streak }) {
   const support = supportFor(streak);
   const message = useDailyMessage(streak);
 
-  return html`<${Page} title=${`Sem ${name}`} lead=${status.months ? `${quitText(status, streak.startedAt, now)} de caminho` : ''} back=${[link('foguinhos'), 'Foguinhos']} actions=${html`<${Edit} streak=${streak} />`}
+  return html`<${Page} title=${tr`Sem ${name}`} lead=${status.months ? tr`${quitText(status, streak.startedAt, now)} de caminho` : ''} back=${[link('foguinhos'), tr('Foguinhos')]} actions=${html`<${Edit} streak=${streak} />`}
     side=${html`
       ${streak.reasons && html`<${Panel} color="rosa" title="Por que você parou"><p class="lead">${streak.reasons}</p><//>`}
       <${Collection} level=${status.level} kind="vicio" title="Uma chama por mês" />
       ${support.warning && html`<div class="note"><p>${support.warning}</p></div>`}`}>
-    <${Hero} level=${status.level} lit=${true} count=${count} unit=${`${unit} sem ${name}`} phrase=${message || phraseFor(streak, status)}>
+    <${Hero} level=${status.level} lit=${true} count=${count} unit=${tr`${unit} sem ${name}`} phrase=${message || phraseFor(streak, status)}>
       <${NextFlame} status=${status} />
       <${Action} streak=${streak} status=${status}><button class="btn line" onClick=${() => setRelapse(true)}>Eu cedi</button><//>
     <//>
     <ul class="facts">
-      <${Fact} color="verde" value=${status.resisted} label=${status.resisted === 1 ? 'vontade vencida' : 'vontades vencidas'} />
-      <${Fact} color="amarelo" value=${status.best} label=${status.best === 1 ? 'dia de recorde' : 'dias de recorde'} />
-      ${status.saved > 0 && html`<${Fact} color="azul" value=${`R$ ${num(status.saved)}`} label="que você não gastou" />`}
+      <${Fact} color="verde" value=${status.resisted} label=${status.resisted === 1 ? tr('vontade vencida') : tr('vontades vencidas')} />
+      <${Fact} color="amarelo" value=${status.best} label=${status.best === 1 ? tr('dia de recorde') : tr('dias de recorde')} />
+      ${status.saved > 0 && html`<${Fact} color="azul" value=${lang === 'pt' ? `R$ ${num(status.saved)}` : num(status.saved)} label="que você não gastou" />`}
     </ul>
     <${Panel} title="Últimas cinco semanas" ...${flameTint(status.level)}>
-      <${Calendar} label=${`Dias sem ${name}`} days=${lastWeeks((date) => (date < firstDay(streak) ? 'before' : cleanOn(streak, date) ? 'done' : 'miss'))} />
+      <${Calendar} label=${tr`Dias sem ${name}`} days=${lastWeeks((date) => (date < firstDay(streak) ? 'before' : cleanOn(streak, date) ? 'done' : 'miss'))} />
       ${status.next && html`<p class="small mute">A chama ${flameName(status.next.level)} acende em ${formatDate(toKey(status.nextAt))}.</p>`}
     <//>
     ${relapse && html`<${RelapseSheet} streak=${streak} onClose=${() => setRelapse(false)} />`}
@@ -179,7 +180,7 @@ function useDailyMessage(streak) {
   useEffect(() => {
     if (!allowed || saved) return undefined;
     const abort = new AbortController();
-    supportChat({ streak, signal: abort.signal, daily: true, messages: [{ role: 'user', content: 'Escreva uma mensagem de apoio para o meu dia de hoje, em no máximo duas frases, sem fazer perguntas.' }] })
+    supportChat({ streak, signal: abort.signal, daily: true, messages: [{ role: 'user', content: tr('Escreva uma mensagem de apoio para o meu dia de hoje, em no máximo duas frases, sem fazer perguntas.') }] })
       .then(({ text, by }) => { if (by && !abort.signal.aborted) patch('streaks', streak.id, { message: { date: today(), text } }); });
     return () => abort.abort();
   }, [streak.id, allowed]);

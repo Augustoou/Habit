@@ -1,5 +1,6 @@
 // Registro de horas num projeto. Usado em Projetos, em Hoje e pela conversa.
 
+import { tr } from '../i18n.js';
 import { html, toast, useState } from '../ui.js';
 import { db, patch, put, remove } from '../store.js';
 import { duration, today } from '../domain/dates.js';
@@ -23,9 +24,9 @@ export function logWork(project, { stepId, minutes, date = today() }) {
   const total = workedOn(project.id, date);
   const plan = project.hoursPerDay * 60;
   const text = date === today() && total > plan * 1.25 && total - plan >= 30
-    ? `Trabalho registrado: ${duration(minutes)}. Você já passou do plano de hoje, então pode parar sem culpa.`
-    : `Trabalho registrado: ${duration(minutes)}`;
-  toast(text, { action: 'Desfazer', onAction: () => remove('projectLogs', row.id) });
+    ? tr`Trabalho registrado: ${duration(minutes)}. Você já passou do plano de hoje, então pode parar sem culpa.`
+    : tr`Trabalho registrado: ${duration(minutes)}`;
+  toast(text, { action: tr('Desfazer'), onAction: () => remove('projectLogs', row.id) });
   return row;
 }
 
@@ -43,7 +44,7 @@ export function WorkSheet({ project, minutes = null, date = today(), onClose, on
   };
   return html`<${Sheet} color=${project.color || 'azul'} title=${project.name} onClose=${onClose} footer=${html`<button class="btn wide" disabled=${!day || day > today()} onClick=${save}>Registrar ${duration(time)}</button>`}>
     <${DurationField} label="Quanto tempo você trabalhou" value=${time} onChange=${setTime} max=${960} />
-    <${Select} label="Em qual etapa" value=${stepId} onChange=${setStepId} options=${project.steps.map((s) => [s.id, s.done ? `${s.name} (feita)` : s.name])} />
+    <${Select} label="Em qual etapa" value=${stepId} onChange=${setStepId} options=${project.steps.map((s) => [s.id, s.done ? tr`${s.name} (feita)` : s.name])} />
     <${Switch} label="Terminei esta etapa" checked=${done} onChange=${setDone} />
     <${Text} label="Dia" type="date" max=${today()} value=${day} onChange=${setDay} />
   <//>`;

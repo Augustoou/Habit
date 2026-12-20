@@ -1,5 +1,6 @@
 // Pontos do dia e resumo da semana. Cada ponto tem um motivo visível, nada é mágico.
 
+import { locale, tr } from '../i18n.js';
 import { addDays, duration, toKey, today, weekKeys, weekStart } from './dates.js';
 import { dailyGoals } from './body.js';
 import { dayEnergy } from './energy.js';
@@ -8,7 +9,7 @@ import { sessionSets, sessionVolume } from './workouts.js';
 
 const TASK = { leve: 5, medio: 10, pesado: 15 };
 const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
-const number = (value) => Math.round(value).toLocaleString('pt-BR');
+const number = (value) => Math.round(value).toLocaleString(locale);
 
 /** O dia inteiro foi passado sem o vício? */
 export function cleanOn(streak, date) {
@@ -27,32 +28,32 @@ export function dayPoints(date, db, profile) {
     if (o.source === 'workout' && o.done) {
       const session = db.sessions.find((s) => s.workoutId === o.id && s.date === date && s.finishedAt);
       const volume = session ? sessionVolume(session) : 0;
-      add(30, o.title, 'corpo', session ? `${sessionSets(session)} séries${volume ? `, ${number(volume)} kg no total` : ''}` : '');
+      add(30, o.title, 'corpo', session ? tr`${sessionSets(session)} séries${volume ? tr`, ${number(volume)} kg no total` : ''}` : '');
     }
-    if (o.source === 'project' && o.logged) add(Math.min(40, (o.logged / 60) * 10), o.title, 'esforco', `${duration(o.logged)} de trabalho`);
+    if (o.source === 'project' && o.logged) add(Math.min(40, (o.logged / 60) * 10), o.title, 'esforco', tr`${duration(o.logged)} de trabalho`);
   }
 
   const water = sum(db.water.filter((w) => w.date === date), (w) => w.ml);
-  if (water >= goals.water) add(10, 'Meta de água', 'corpo', `${(water / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} litros`);
+  if (water >= goals.water) add(10, tr('Meta de água'), 'corpo', tr`${(water / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })} litros`);
   const meals = db.meals.filter((m) => m.date === date);
-  if (meals.length >= 3) add(10, 'Alimentação registrada', 'corpo', `${meals.length} refeições, ${number(sum(meals, (m) => m.kcal))} kcal`);
-  if (meals.length && sum(meals, (m) => m.protein || 0) >= goals.protein) add(5, 'Meta de proteína', 'corpo', `${number(sum(meals, (m) => m.protein || 0))} g`);
+  if (meals.length >= 3) add(10, tr('Alimentação registrada'), 'corpo', tr`${meals.length} refeições, ${number(sum(meals, (m) => m.kcal))} kcal`);
+  if (meals.length && sum(meals, (m) => m.protein || 0) >= goals.protein) add(5, tr('Meta de proteína'), 'corpo', `${number(sum(meals, (m) => m.protein || 0))} g`);
   const night = db.sleep.find((s) => s.date === date);
-  if (night && night.minutes >= goals.sleep - 15) add(15, 'Meta de sono', 'corpo', duration(night.minutes));
+  if (night && night.minutes >= goals.sleep - 15) add(15, tr('Meta de sono'), 'corpo', duration(night.minutes));
 
   for (const streak of db.streaks) {
     if (streak.kind === 'vicio') {
-      if (date <= today() && cleanOn(streak, date)) add(10, `Dia sem ${streak.name.toLowerCase()}`, 'mente');
+      if (date <= today() && cleanOn(streak, date)) add(10, tr`Dia sem ${streak.name.toLowerCase()}`, 'mente');
       const won = (streak.urges || []).filter((u) => u.won && toKey(new Date(u.at)) === date).length;
-      add(won * 15, won === 1 ? 'Vontade vencida' : `${won} vontades vencidas`, 'mente', streak.name);
+      add(won * 15, won === 1 ? tr('Vontade vencida') : tr`${won} vontades vencidas`, 'mente', streak.name);
     } else if (dayStatus(streak, date, db, goals) === 'done' && date >= streak.createdOn) {
-      add(5, `Foguinho: ${streak.name}`, 'mente');
+      add(5, tr`Foguinho: ${streak.name}`, 'mente');
     }
   }
 
   // Equilíbrio: produzir e se cuidar no mesmo dia, sem estourar o limite.
   const areas = new Set(items.map((i) => i.area));
-  if (areas.has('esforco') && areas.has('corpo') && energy.over === 0) add(20, 'Dia equilibrado', 'bonus', 'esforço e cuidado, dentro do limite');
+  if (areas.has('esforco') && areas.has('corpo') && energy.over === 0) add(20, tr('Dia equilibrado'), 'bonus', tr('esforço e cuidado, dentro do limite'));
 
   return { total: sum(items, (i) => i.points), items, percent: energy.percent, planned: energy.planned, done: energy.done, capacity: energy.capacity };
 }

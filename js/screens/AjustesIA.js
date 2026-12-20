@@ -1,5 +1,6 @@
 // Qual IA responde. Quatro caminhos: regras, modelo no aparelho, serviço com chave (vários grátis) e Claude.
 
+import { tr } from '../i18n.js';
 import { html, cls, confirmBox, num, toast, useEffect, useReducer, useState } from '../ui.js';
 import { profile } from '../store.js';
 import { link } from '../router.js';
@@ -16,10 +17,10 @@ import { Prose } from '../components/AiText.js';
 import { Chips, Choices, Select, Switch, Text } from '../components/Form.js';
 
 export const AI_OPTIONS = [
-  { key: 'basico', title: 'Modo básico', icon: 'alvo', color: 'violeta', text: 'Grátis e já vem pronto. Responde sobre o seu dia, mas não conversa sobre outros assuntos.' },
-  { key: 'aparelho', title: 'Neste aparelho', icon: 'escudo', color: 'verde', text: 'Grátis. Uma IA aberta roda na sua placa de vídeo, sem conta e sem enviar nada.' },
-  { key: 'servico', title: 'Na nuvem, com chave', icon: 'nuvem', color: 'azul', text: 'Grátis ou paga. Modelos muito maiores, com a chave do serviço que você escolher.' },
-  { key: 'claude', title: 'Claude', icon: 'brilho', color: 'laranja', text: 'Pago por uso. A IA da Anthropic, para quem tem uma chave de API.' },
+  { key: 'basico', title: tr('Modo básico'), icon: 'alvo', color: 'violeta', text: tr('Grátis e já vem pronto. Responde sobre o seu dia, mas não conversa sobre outros assuntos.') },
+  { key: 'aparelho', title: tr('Neste aparelho'), icon: 'escudo', color: 'verde', text: tr('Grátis. Uma IA aberta roda na sua placa de vídeo, sem conta e sem enviar nada.') },
+  { key: 'servico', title: tr('Na nuvem, com chave'), icon: 'nuvem', color: 'azul', text: tr('Grátis ou paga. Modelos muito maiores, com a chave do serviço que você escolher.') },
+  { key: 'claude', title: 'Claude', icon: 'brilho', color: 'laranja', text: tr('Pago por uso. A IA da Anthropic, para quem tem uma chave de API.') },
 ];
 
 export default function AjustesIA({ start }) {
@@ -30,9 +31,9 @@ export default function AjustesIA({ start }) {
   const option = AI_OPTIONS.find((o) => o.key === mode);
   const active = info.mode === mode;
 
-  return html`<${Page} title="Qual IA responde" back=${[link('ajustes'), 'Ajustes']} icon=${html`<${Tile} color="ciano" icon="conversa" size=${46} />`} side=${html`<${Now} info=${info} option=${option} />`}>
+  return html`<${Page} title="Qual IA responde" back=${[link('ajustes'), tr('Ajustes')]} icon=${html`<${Tile} color="ciano" icon="conversa" size=${46} />`} side=${html`<${Now} info=${info} option=${option} />`}>
     <${Choices} value=${mode} onChange=${setMode} options=${AI_OPTIONS} />
-    <${Panel} key=${mode} color=${option.color} title=${option.title} note=${active ? 'Em uso' : ''}><${SETUP[mode]} active=${active} /><//>
+    <${Panel} key=${mode} color=${option.color} title=${option.title} note=${active ? tr('Em uso') : ''}><${SETUP[mode]} active=${active} /><//>
     <${Panel} plain=${true} title="Privacidade">
       <${Switch} label="A IA pode saber dos vícios que estou largando" checked=${aiSettings().shareQuit} onChange=${(shareQuit) => saveAi({ shareQuit })}
         hint="Vale para IA na nuvem. Desligado, ela nunca recebe esses dados, e o botão de emergência usa as respostas do próprio Habit." />
@@ -41,13 +42,13 @@ export default function AjustesIA({ start }) {
   <//>`;
 }
 
-const use = (changes, name) => { saveAi(changes); toast(`${name} em uso`); };
+const use = (changes, name) => { saveAi(changes); toast(tr`${name} em uso`); };
 
 // ---------- 1. regras ----------
 
 function Basic({ active }) {
   return html`<p>Entende frases como "bebi 500 ml", "almocei arroz, feijão e frango" e "marcar dentista amanhã às 14h por 1h". Também diz o que fazer agora e quando cada projeto termina. Funciona sem internet.</p>
-    ${!active && html`<div><button class="btn" onClick=${() => use({ mode: 'basico' }, 'Modo básico')}>Usar o modo básico</button></div>`}`;
+    ${!active && html`<div><button class="btn" onClick=${() => use({ mode: 'basico' }, tr('Modo básico'))}>Usar o modo básico</button></div>`}`;
 }
 
 // ---------- 2. no aparelho ----------
@@ -74,11 +75,11 @@ function Device({ active }) {
     } catch { /* o motivo já aparece na tela, vindo do status */ }
   };
   const erase = async () => {
-    if (!await confirmBox({ title: `Apagar ${model.name}?`, text: `Libera ${num(model.size, 1)} GB. Para usar de novo, será preciso baixar outra vez.`, confirm: 'Apagar modelo' })) return;
+    if (!await confirmBox({ title: tr`Apagar ${model.name}?`, text: tr`Libera ${num(model.size, 1)} GB. Para usar de novo, será preciso baixar outra vez.`, confirm: tr('Apagar modelo') })) return;
     await deleteLocal(pick).catch(() => {});
     setSaved((s) => ({ ...s, [pick]: false }));
     if (using) saveAi({ mode: 'basico' });
-    toast('Modelo apagado');
+    toast(tr('Modelo apagado'));
   };
 
   if (!gpu) return html`<div class="row"><span class="spin"></span><span>Vendo se a sua placa de vídeo aguenta</span></div>`;
@@ -92,7 +93,7 @@ function Device({ active }) {
         <div class="between"><span>${status.text}, ${Math.round(status.progress * 100)}%</span><button class="textbtn" onClick=${stopLocal}>Cancelar</button></div>
       </div>`
     : html`<div class="row">
-        ${!using && html`<button class="btn" onClick=${start}>${saved[pick] ? `Usar ${model.name}` : `Baixar ${num(model.size, 1)} GB e usar`}</button>`}
+        ${!using && html`<button class="btn" onClick=${start}>${saved[pick] ? tr`Usar ${model.name}` : tr`Baixar ${num(model.size, 1)} GB e usar`}</button>`}
         ${saved[pick] && html`<button class="textbtn" onClick=${erase}>Apagar do aparelho</button>`}
       </div>`}
     ${status.state === 'erro' && status.model === pick && html`<p class="note" data-c="vermelho" role="alert">${status.text}</p>`}
@@ -126,7 +127,7 @@ function Cloud({ active }) {
     setState('conferindo');
     try {
       const list = await checkKey({ service, url: service === 'outro' ? url.trim() : info.url, key: key.trim() });
-      if (!list.length) throw new Error(`${info.name} não devolveu nenhum modelo de conversa.`);
+      if (!list.length) throw new Error(tr`${info.name} não devolveu nenhum modelo de conversa.`);
       const now = aiSettings();
       const model = list.includes(now.models[service]) ? now.models[service] : list[0];
       setModels(list);
@@ -139,19 +140,19 @@ function Cloud({ active }) {
     const { [service]: _, ...keys } = now.keys;
     saveAi({ keys, ...(using && { mode: 'basico' }) });
     setKey(''); setModels(null);
-    toast('Chave apagada deste aparelho');
+    toast(tr('Chave apagada deste aparelho'));
   };
   const model = settings.models[service] || '';
 
   return html`
-    <${Chips} label="Serviço" value=${service} onChange=${change} options=${Object.entries(SERVICES).map(([id, s]) => [id, s.free ? `${s.name}, grátis` : s.name])} />
+    <${Chips} label="Serviço" value=${service} onChange=${change} options=${Object.entries(SERVICES).map(([id, s]) => [id, s.free ? tr`${s.name}, grátis` : s.name])} />
     <p>${info.about}</p>
     ${blocked ? html`<p class="note">Pelos termos do Google, menores de 18 anos não podem usar a API do Gemini. Groq e OpenRouter também têm plano grátis.</p>` : html`<form class="stack" onSubmit=${check}>
       ${service === 'outro' && html`<${Text} label="Endereço da API" value=${url} onChange=${setUrl} placeholder="https://exemplo.com/v1" inputmode="url" />`}
-      ${!info.noKey && html`<${Text} label="Chave de API" type="password" value=${key} onChange=${setKey} placeholder="Cole a chave aqui" autocomplete="off" spellcheck="false" hint=${info.keys ? html`Ainda não tem? <a href=${info.keys} target="_blank" rel="noreferrer">Crie uma na página de chaves</a>${info.free ? ', é grátis.' : '.'}` : null} />`}
+      ${!info.noKey && html`<${Text} label="Chave de API" type="password" value=${key} onChange=${setKey} placeholder="Cole a chave aqui" autocomplete="off" spellcheck="false" hint=${info.keys ? html`Ainda não tem? <a href=${info.keys} target="_blank" rel="noreferrer">Crie uma na página de chaves</a>${info.free ? tr(', é grátis.') : '.'}` : null} />`}
       ${info.noKey && html`<p><a href=${info.keys} target="_blank" rel="noreferrer">Baixar o Ollama</a></p>`}
       <div class="row">
-        <button class="btn" disabled=${state === 'conferindo' || (service === 'outro' ? !url.trim() : !info.noKey && !key.trim())}>${state === 'conferindo' ? 'Conferindo' : using && !models ? 'Conferir de novo' : 'Conferir e usar'}</button>
+        <button class="btn" disabled=${state === 'conferindo' || (service === 'outro' ? !url.trim() : !info.noKey && !key.trim())}>${state === 'conferindo' ? tr('Conferindo') : using && !models ? tr('Conferir de novo') : tr('Conferir e usar')}</button>
         ${settings.keys[service] && html`<button type="button" class="textbtn" onClick=${forget}>Apagar chave</button>`}
       </div>
       ${state && state !== 'conferindo' && html`<p class="note" data-c="vermelho" role="alert">${state}</p>`}
@@ -184,14 +185,14 @@ function Claude({ active }) {
     const { claude: _, ...keys } = aiSettings().keys;
     saveAi({ keys, ...(active && { mode: 'basico' }) });
     setKey('');
-    toast('Chave apagada deste aparelho');
+    toast(tr('Chave apagada deste aparelho'));
   };
   return html`
     <form class="stack" onSubmit=${check}>
       <${Text} label="Chave de API da Anthropic" type="password" value=${key} onChange=${setKey} placeholder="sk-ant-..." autocomplete="off" spellcheck="false"
         hint=${html`<a href="https://platform.claude.com/docs/en/get-api-key" target="_blank" rel="noreferrer">Como criar a chave</a>. Faça uma só para o Habit, num workspace com limite de gasto e com data para vencer. Assim, se ela vazar, o estrago é pequeno.`} />
       <div class="row">
-        <button class="btn" disabled=${!key.trim() || state === 'conferindo'}>${state === 'conferindo' ? 'Conferindo' : active ? 'Conferir de novo' : 'Conferir e usar'}</button>
+        <button class="btn" disabled=${!key.trim() || state === 'conferindo'}>${state === 'conferindo' ? tr('Conferindo') : active ? tr('Conferir de novo') : tr('Conferir e usar')}</button>
         ${settings.keys.claude && html`<button type="button" class="textbtn" onClick=${forget}>Apagar chave</button>`}
       </div>
       ${state && state !== 'conferindo' && html`<p class="note" data-c="vermelho" role="alert">${state}</p>`}
@@ -206,19 +207,19 @@ const SETUP = { basico: Basic, aparelho: Device, servico: Cloud, claude: Claude 
 
 const ALL = ['basico', 'aparelho', 'servico', 'claude'];
 const CAN = [
-  ['Responde sobre o seu dia', ALL],
-  ['Divide o projeto em etapas', ALL, { basico: 'com roteiros prontos' }],
-  ['Lê ficha de treino impressa', ALL],
-  ['Conversa sobre qualquer assunto', ['aparelho', 'servico', 'claude']],
-  ['Comenta seu corpo e sua semana', ['aparelho', 'servico', 'claude']],
-  ['Lê ficha à mão e prato por foto', ['servico', 'claude'], { servico: 'se o modelo enxergar imagens' }],
-  ['Funciona sem internet', ['basico', 'aparelho'], { aparelho: 'depois de baixado' }],
+  [tr('Responde sobre o seu dia'), ALL],
+  [tr('Divide o projeto em etapas'), ALL, { basico: tr('com roteiros prontos') }],
+  [tr('Lê ficha de treino impressa'), ALL],
+  [tr('Conversa sobre qualquer assunto'), ['aparelho', 'servico', 'claude']],
+  [tr('Comenta seu corpo e sua semana'), ['aparelho', 'servico', 'claude']],
+  [tr('Lê ficha à mão e prato por foto'), ['servico', 'claude'], { servico: tr('se o modelo enxergar imagens') }],
+  [tr('Funciona sem internet'), ['basico', 'aparelho'], { aparelho: tr('depois de baixado') }],
 ];
 const WHERE = {
-  basico: 'O que você escreve não vai para nenhuma IA de fora.',
-  aparelho: 'A IA roda aqui, e o que você escreve não vai para nenhuma IA de fora.',
-  servico: 'O que você escreve e o resumo do seu dia vão para o serviço escolhido.',
-  claude: 'O que você escreve e o resumo do seu dia vão para a Anthropic.',
+  basico: tr('O que você escreve não vai para nenhuma IA de fora.'),
+  aparelho: tr('A IA roda aqui, e o que você escreve não vai para nenhuma IA de fora.'),
+  servico: tr('O que você escreve e o resumo do seu dia vão para o serviço escolhido.'),
+  claude: tr('O que você escreve e o resumo do seu dia vão para a Anthropic.'),
 };
 
 function Now({ info, option }) {
@@ -226,20 +227,20 @@ function Now({ info, option }) {
   const run = async () => {
     setTest({ busy: true, text: '' });
     const start = performance.now();
-    const reply = await chat({ messages: [{ role: 'user', content: 'Me dê uma ideia curta para organizar melhor o meu dia.' }], onText: (text) => setTest({ busy: true, text }) });
-    setTest({ text: reply.text, note: reply.warning || `Respondeu em ${num((performance.now() - start) / 1000, 1)} segundos.` });
+    const reply = await chat({ messages: [{ role: 'user', content: tr('Me dê uma ideia curta para organizar melhor o meu dia.') }], onText: (text) => setTest({ busy: true, text }) });
+    setTest({ text: reply.text, note: reply.warning || tr`Respondeu em ${num((performance.now() - start) / 1000, 1)} segundos.` });
   };
   return html`
     <${Panel} color="ciano" solid=${true} title="Em uso agora">
       <p class="big">${info.name}</p>
       <p>${WHERE[info.mode]}</p>
-      ${info.mode !== 'basico' && html`<div><button class="btn" disabled=${test?.busy} onClick=${run}>${test?.busy ? 'Testando' : 'Fazer um teste'}</button></div>`}
+      ${info.mode !== 'basico' && html`<div><button class="btn" disabled=${test?.busy} onClick=${run}>${test?.busy ? tr('Testando') : tr('Fazer um teste')}</button></div>`}
     <//>
-    ${test && html`<${Panel} color="ciano" title="Resposta">${test.text ? html`<${Prose} text=${test.text} />${test.note && html`<p class="small mute">${test.note}</p>`}` : html`<div class="row"><span class="spin"></span><span>${localStatus().state === 'carregando' ? localStatus().text : 'Pensando'}</span></div>`}<//>`}
+    ${test && html`<${Panel} color="ciano" title="Resposta">${test.text ? html`<${Prose} text=${test.text} />${test.note && html`<p class="small mute">${test.note}</p>`}` : html`<div class="row"><span class="spin"></span><span>${localStatus().state === 'carregando' ? localStatus().text : tr('Pensando')}</span></div>`}<//>`}
     <${Panel} color=${option.color} plain=${true} title="O que esta opção faz">
       <ul class="can">${CAN.map(([label, modes, notes]) => {
     const yes = modes.includes(option.key);
-    return html`<li key=${label} class=${cls(!yes && 'mute')}><span data-c=${yes ? 'verde' : 'cinza'}><${Icon} name=${yes ? 'ok' : 'fechar'} size=${17} /></span><span><span class="sr">${yes ? 'Sim: ' : 'Não: '}</span>${label}${yes && notes?.[option.key] ? `, ${notes[option.key]}` : ''}</span></li>`;
+    return html`<li key=${label} class=${cls(!yes && 'mute')}><span data-c=${yes ? 'verde' : 'cinza'}><${Icon} name=${yes ? 'ok' : 'fechar'} size=${17} /></span><span><span class="sr">${yes ? tr('Sim: ') : tr('Não: ')}</span>${label}${yes && notes?.[option.key] ? `, ${notes[option.key]}` : ''}</span></li>`;
   })}</ul>
     <//>`;
 }

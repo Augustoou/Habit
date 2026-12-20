@@ -1,5 +1,6 @@
 // As barras coloridas do Habit. Em todas elas, o que foi feito fica vivo e o que falta fica claro.
 
+import { tr } from '../i18n.js';
 import { html, cls, num } from '../ui.js';
 import { link } from '../router.js';
 import { formatDay, WEEKDAYS_SHORT, weekday } from '../domain/dates.js';
@@ -34,10 +35,10 @@ export function SegBar({ parts, free = 0, limit = null, height = 40, label }) {
 
 /** De onde vêm os pontos, na ordem em que empilham. */
 export const POINT_AREAS = [
-  ['corpo', 'verde', 'Corpo e saúde'],
-  ['mente', 'laranja', 'Foguinhos'],
-  ['esforco', 'violeta', 'Tarefas e projetos'],
-  ['bonus', 'amarelo', 'Dia equilibrado'],
+  ['corpo', 'verde', tr('Corpo e saúde')],
+  ['mente', 'laranja', tr('Foguinhos')],
+  ['esforco', 'violeta', tr('Tarefas e projetos')],
+  ['bonus', 'amarelo', tr('Dia equilibrado')],
 ];
 
 /** Sete barras em pé, uma por dia. O tamanho é o total de pontos e as cores dizem de onde vieram. */
@@ -51,7 +52,7 @@ export function WeekBars({ days, height = 120, selected, onPick }) {
       return points > 0 && html`<i key=${area} data-c=${color} style=${`height:${(points / top) * 100}%`}></i>`;
     })}</span>
       <span class="weekbar-day">${WEEKDAYS_SHORT[weekday(day.date)]}</span>`;
-    const props = { key: day.date, class: cls('weekbar-col', day.future && 'is-future'), 'aria-label': `${formatDay(day.date)}${day.future ? '' : `, ${num(day.total)} pontos`}` };
+    const props = { key: day.date, class: cls('weekbar-col', day.future && 'is-future'), 'aria-label': `${formatDay(day.date)}${day.future ? '' : tr`, ${num(day.total)} pontos`}` };
     return onPick
       ? html`<button ...${props} aria-pressed=${String(selected === day.date)} disabled=${day.future} onClick=${() => onPick(day.date)}>${inside}</button>`
       : html`<a ...${props} href=${link('semana', day.date)}>${inside}</a>`;

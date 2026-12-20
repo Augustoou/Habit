@@ -1,12 +1,40 @@
 # Habit
 
-Tarefas, treinos, projetos, hábitos, comida e sono num lugar só, com uma IA que roda de graça no seu próprio aparelho. Com uma conta, o PC e o celular mostram a mesma coisa. Sem internet, continua funcionando.
+**Português** | [English](README.en.md)
+
+**[Abrir o Habit](https://augustoou.github.io/Habit/)**
+
+Tarefas, treinos, projetos, hábitos, comida e sono num lugar só, com uma IA que roda de graça no seu próprio aparelho. Com uma conta, o PC e o celular mostram a mesma coisa. Sem internet, continua funcionando. Em português e em inglês.
 
 ![As treze chamas do Habit, da Faísca ao Cosmos](docs/chamas.png)
 
-> **In English:** Habit is an offline-first planner for tasks, workouts, projects, habits, food and sleep. It ships with a free on-device LLM (WebGPU), optional cloud models through your own API key, WebGL flames that evolve with each streak, and email accounts with incremental two-way sync on Firebase (Auth and Firestore over REST, no SDK). Plain JavaScript modules, no build step. The interface is in Brazilian Portuguese.
-
 ![Tela Hoje, com o progresso do dia, o quadro de tarefas, água, comida e sono](docs/hoje.png)
+
+## Instale no seu celular
+
+<img src="icons/icon-192.png" width="96" align="right" alt="Ícone do Habit: um H colorido com uma chama">
+
+Abra **[augustoou.github.io/Habit](https://augustoou.github.io/Habit/)** no celular e siga o passo a passo do seu aparelho. O ícone do Habit vai para a tela inicial, e ele abre em tela cheia, como qualquer aplicativo. Não precisa de loja.
+
+### Android
+
+1. Abra o endereço no **Chrome**.
+2. Toque nos **três pontinhos**, no canto de cima.
+3. Toque em **Adicionar à tela inicial**. Em alguns aparelhos aparece **Instalar app**.
+4. Toque em **Instalar** e confirme.
+5. Procure o ícone do Habit na tela inicial ou na lista de aplicativos.
+
+### iPhone
+
+1. Abra o endereço no **Safari**.
+2. Toque em **Compartilhar**, o quadrado com uma seta para cima. Se não aparecer, toque antes nos **três pontinhos**.
+3. Role a lista e toque em **Adicionar à Tela de Início**.
+4. Se aparecer a opção **Abrir como App da Web**, deixe ligada.
+5. Toque em **Adicionar**. O ícone do Habit aparece na tela.
+
+Depois de instalar, abra pelo ícone e entre com a sua conta. Tudo o que você já tiver salvo aparece ali.
+
+No computador, é só abrir o mesmo endereço. No Chrome e no Edge, o ícone no fim da barra de endereço instala o Habit como programa.
 
 ## O que ele faz
 
@@ -20,6 +48,7 @@ Tarefas, treinos, projetos, hábitos, comida e sono num lugar só, com uma IA qu
 - **Comida, água e sono**: escreva "2 ovos e 1 pão francês" e as calorias aparecem. O sono diz a que horas deitar.
 - **Semana**: pontos de cada dia e tudo o que você fez.
 - **Conta**: email e senha guardam tudo num banco de dados e juntam os seus aparelhos. Também dá para usar sem conta.
+- **Idioma**: o Habit percebe a língua do aparelho e abre em português ou em inglês. Dá para trocar em Ajustes e na primeira tela.
 
 ![No celular: entrar na conta, a tela Hoje e os foguinhos](docs/celular.png)
 
@@ -44,22 +73,10 @@ Como ela foi pensada:
 
 - **Conta é no código, conversa é na IA.** Datas, porcentagens, calorias e limites são calculados por funções testadas. O modelo explica, divide projetos e lê fichas, mas não inventa os números.
 - **Se a IA falhar, o Habit não para.** Ele responde pelo modo básico e diz por quê.
-- **Assunto sério não vai para o modelo.** Frases de risco recebem na hora uma resposta fixa com o CVV (188) e o SAMU (192).
+- **Assunto sério não vai para o modelo.** Frases de risco recebem na hora uma resposta fixa com o CVV (188) e o SAMU (192). Em inglês, os telefones são os do país do aparelho.
 - **Vício é dado sensível.** A IA na nuvem só fica sabendo se você permitir.
 
 As chaves ficam só no aparelho: não entram no backup, na conta nem no código.
-
-## Como abrir no PC
-
-No Windows, dê dois cliques em `Abrir Habit.bat`. Não precisa instalar nada.
-
-Em outro sistema, com Python:
-
-```
-python -m http.server 4787
-```
-
-Depois abra `http://localhost:4787`. Abrir o `index.html` direto não funciona, porque o navegador bloqueia módulos fora de um servidor.
 
 ## Conta e banco de dados
 
@@ -83,17 +100,12 @@ Bom saber:
 
 Sem preencher `js/config.js`, o Habit funciona do mesmo jeito, só que cada aparelho fica com os seus dados.
 
-## Como publicar e usar no celular
+## Como publicar a sua cópia
 
 1. Crie um repositório público no GitHub.
-2. Clique em **uploading an existing file** e arraste tudo o que está dentro desta pasta. Confirme em **Commit changes**.
+2. Clique em **uploading an existing file** e arraste tudo o que está dentro desta pasta. O GitHub aceita até 100 arquivos por vez, então envie em duas partes. Confirme em **Commit changes**.
 3. Em **Settings**, **Pages**, escolha a branch `main`, a pasta `/ (root)` e salve.
-4. Espere o endereço aparecer ali e abra no celular.
-5. No Android, menu do Chrome, **Instalar app**. No iPhone, botão de compartilhar do Safari, **Adicionar à Tela de Início**.
-
-Depois, entre no PC e no celular com o mesmo email e senha, pelo mesmo endereço publicado. O que você já tiver escrito em `localhost` fica nesse outro endereço: entre na conta por lá também, e tudo se junta.
-
-Para ter um arquivo `.apk`, cole o endereço publicado em [pwabuilder.com](https://www.pwabuilder.com) e gere o pacote Android.
+4. Espere alguns minutos. O endereço do site aparece nessa mesma página.
 
 ## Como foi feito
 
@@ -105,6 +117,7 @@ js/ai           os quatro motores, as instruções, o modo básico e o apoio
 js/components   peças de tela, e as chamas em WebGL (fire.js)
 js/screens      uma tela por arquivo
 js/services     conta (account.js), banco de dados (cloud.js), backup, avisos
+js/i18n.js      escolha do idioma, e js/en.js com os textos em inglês
 js/config.js    endereço do seu projeto no Firebase
 firestore.rules quem pode ler e gravar o quê no banco
 css             cores, peças e telas
@@ -115,10 +128,11 @@ tests           testes automáticos, abrem em /tests/
 - Cada mudança entra numa fila no aparelho e sobe para o Firestore em segundos. Para descer, o app pede só o que chegou depois da última vez, então uma volta sem novidades custa uma leitura.
 - Se dois aparelhos mexem no mesmo registro, vale a mudança mais recente. Exclusões também viajam.
 - O login e o banco são chamados direto pela API REST, sem baixar o SDK do Firebase. Com `emulator: "localhost"` em `js/config.js`, o app fala com o emulador do Firebase.
+- O código é escrito em português, e o texto em português é a chave da tradução. Os textos fixos das telas são traduzidos sozinhos, e o que a pessoa escreve nunca é alterado.
 - Cada chama é um shader. Um único contexto WebGL desenha todas, a 30 quadros por segundo, e para quando ela sai da tela.
 - A conversa com a IA local reaproveita o que o modelo já leu, para não reler tudo a cada pergunta.
 
-Para rodar os testes, abra `http://localhost:4787/tests/`.
+Os testes rodam no navegador: [em português](https://augustoou.github.io/Habit/tests/) e [em inglês](https://augustoou.github.io/Habit/tests/?en).
 
 ## Limites
 

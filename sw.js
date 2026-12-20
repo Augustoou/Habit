@@ -1,17 +1,17 @@
 // Faz o Habit abrir sem internet. Com conexão, os arquivos vêm sempre da rede, então publicar
 // uma mudança já basta para todos receberem. Sem conexão, vale a última cópia guardada.
 
-const CACHE = 'habit-v1';
+const CACHE = 'habit-v2';
 const LIBS = 'https://cdn.jsdelivr.net/';
 
 // Tudo o que precisa estar guardado logo na primeira visita. Arquivo novo entra aqui.
 const FILES = [
-  './', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
+  './', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   ...['base', 'components', 'layout', 'screens'].map((f) => `css/${f}.css`),
   ...['preact', 'hooks', 'htm'].map((f) => `vendor/${f}.mjs`),
-  ...['colors', 'config', 'main', 'router', 'store', 'theme', 'ui'].map((f) => `js/${f}.js`),
+  ...['colors', 'config', 'en', 'i18n', 'main', 'router', 'store', 'theme', 'ui'].map((f) => `js/${f}.js`),
   ...['claude', 'coach', 'commands', 'compat', 'documents', 'errors', 'index', 'json', 'prompts', 'support', 'webllm'].map((f) => `js/ai/${f}.js`),
-  ...['AiText', 'Bars', 'Care', 'Charts', 'fire', 'Flame', 'Form', 'Icon', 'Limit', 'Media', 'Panel', 'Sheet', 'Shell', 'Streak', 'WorkLog'].map((f) => `js/components/${f}.js`),
+  ...['AiText', 'Bars', 'Care', 'Charts', 'fire', 'Flame', 'Form', 'Icon', 'Lang', 'Limit', 'Media', 'Panel', 'Sheet', 'Shell', 'Streak', 'WorkLog'].map((f) => `js/components/${f}.js`),
   ...['body', 'dates', 'energy', 'flames', 'foods', 'points', 'projects', 'schedule', 'sleep', 'streaks', 'workouts'].map((f) => `js/domain/${f}.js`),
   ...['Ajustes', 'AjustesIA', 'Comida', 'Conta', 'Conversa', 'Corpo', 'FoguinhoEditor', 'Foguinhos', 'Hoje', 'Inicio', 'ProjetoEditor', 'Projetos', 'Semana', 'Sono', 'Sos', 'Treinar', 'TreinoEditor', 'Treinos'].map((f) => `js/screens/${f}.js`),
   ...['account', 'backup', 'cloud', 'install', 'merge', 'record', 'reminders', 'sound'].map((f) => `js/services/${f}.js`),

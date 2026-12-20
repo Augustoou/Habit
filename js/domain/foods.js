@@ -2,6 +2,7 @@
 // Fonte: Tabela Brasileira de Composição de Alimentos (TACO, NEPA/Unicamp, 4ª edição).
 // Os onze últimos não estão prontos na TACO e vêm da USDA ou da média dos rótulos.
 
+import { aliases, lang, tr } from '../i18n.js';
 import { plain } from './workouts.js';
 
 const TABLE = [
@@ -131,14 +132,15 @@ const TABLE = [
 
 export const FOODS = TABLE.map(([name, alias, units, kcal, protein, carbs, fat]) => ({
   name, units, kcal, protein, carbs, fat, unit: Object.keys(units)[0],
-  keys: [name, ...alias.split('|')].filter(Boolean).map(plain),
+  keys: (lang === 'en' ? [tr(name), name, ...aliases(name)] : [name, ...alias.split('|')]).filter(Boolean).map(plain),
 }));
 
 const INDEX = FOODS.flatMap((food) => food.keys.map((key) => ({ key, food }))).sort((a, b) => b.key.length - a.key.length);
 
-const NUMBER_WORDS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, meia: 0.5, meio: 0.5 };
+const NUMBER_WORDS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, meia: 0.5, meio: 0.5, ...(lang === 'en' && { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, half: 0.5 }) };
 
-const singular = (word) => (word.length > 3 && !(word in NUMBER_WORDS) ? word.replace(/(?:oes|aes)$/, 'ao').replace(/(r|z)es$/, '$1').replace(/([aeioup])s$/, '$1') : word);
+const singularEnglish = (word) => (word.length > 3 && !(word in NUMBER_WORDS) ? word.replace(/ies$/, 'y').replace(/(o|ch|sh|ss|x)es$/, '$1').replace(/([^su])s$/, '$1') : word);
+const singular = lang === 'en' ? singularEnglish : (word) => (word.length > 3 && !(word in NUMBER_WORDS) ? word.replace(/(?:oes|aes)$/, 'ao').replace(/(r|z)es$/, '$1').replace(/([aeioup])s$/, '$1') : word);
 const normalize = (text) => plain(text).split(' ').map(singular).join(' ');
 
 export function findFood(text) {
@@ -155,7 +157,7 @@ export function searchFoods(text, limit = 8) {
     if (food.keys.some((k) => normalize(k).startsWith(query))) return 1;
     return food.keys.some((k) => normalize(k).includes(query)) ? 2 : 9;
   };
-  return FOODS.map((food) => [score(food), food]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, limit).map(([, food]) => food);
+  return FOODS.map((food) => [score(food), food]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || tr(a[1].name).length - tr(b[1].name).length).slice(0, limit).map(([, food]) => food);
 }
 
 export function portion(food, grams) {
@@ -174,6 +176,13 @@ const UNIT_WORDS = {
   file: 'filé', bife: 'bife', lata: 'lata', pote: 'pote', dose: 'dose', scoop: 'dose', prato: 'prato', pedaco: 'pedaço', punhado: 'punhado', porcao: 'porção', gomo: 'gomo',
 };
 
+// Em inglês, "cup" mede arroz e também leite: vale a primeira medida que o alimento tiver.
+const ENGLISH_UNITS = {
+  tablespoon: ['colher de sopa'], tbsp: ['colher de sopa'], spoon: ['colher de sopa'], spoonful: ['colher de sopa'], teaspoon: ['colher de chá'], tsp: ['colher de chá'], ladle: ['concha'],
+  slice: ['fatia', 'pedaço'], glass: ['copo'], cup: ['xícara', 'copo', 'pote'], bowl: ['tigela', 'prato', 'concha'], can: ['lata'], pot: ['pote'], scoop: ['dose'], plate: ['prato'], piece: ['pedaço', 'unidade', 'fatia'],
+  handful: ['punhado'], serving: ['porção', 'dose'], portion: ['porção'], fillet: ['filé'], filet: ['filé'], breast: ['filé'], steak: ['bife'], link: ['gomo'], leaf: ['folha'], square: ['quadrado'], bar: ['barra pequena'], packet: ['pacote'], pack: ['pacote'],
+};
+
 /**
  * Lê uma refeição escrita em frase: "2 ovos, 150g de frango e uma concha de feijão".
  * Devolve os itens reconhecidos e o que não foi entendido, para o usuário completar.
@@ -181,23 +190,24 @@ const UNIT_WORDS = {
 export function parseMeal(text) {
   const items = [];
   const unknown = [];
-  const clean = text.replace(/^\s*(?:hoje\s+)?(?:eu\s+)?(?:comi|almocei|jantei|lanchei|tomei(?:\s+café(?:\s+da\s+manhã)?(?:\s+com)?)?)\s+/i, '');
-  for (const part of clean.split(/\s*(?:(?<!\d),|,(?!\d)|;|\+|\n|\s+e\s+|\s+com\s+)\s*/i)) {
+  const english = lang === 'en';
+  const clean = english ? text.replace(/^\s*(?:today\s+)?(?:i\s+)?(?:just\s+)?(?:ate|had|drank)\s+/i, '').replace(/\s*\bfor (?:breakfast|lunch|dinner|supper|a snack|snack)\b/i, '') : text.replace(/^\s*(?:hoje\s+)?(?:eu\s+)?(?:comi|almocei|jantei|lanchei|tomei(?:\s+café(?:\s+da\s+manhã)?(?:\s+com)?)?)\s+/i, '');
+  for (const part of clean.split(english ? /\s*(?:(?<!\d),|,(?!\d)|;|\+|\n|\s+and\s+|\s+with\s+)\s*/i : /\s*(?:(?<!\d),|,(?!\d)|;|\+|\n|\s+e\s+|\s+com\s+)\s*/i)) {
     const query = normalize(part);
     if (!query) continue;
     const food = findFood(part);
     if (!food) { unknown.push(part.trim()); continue; }
 
-    const grams = part.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gramas?|ml|litros?|l)(?![\p{L}])/iu);
+    const grams = part.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gramas?|grams?|ml|litros?|lit(?:er|re)s?|l|oz|ounces?|lbs?|pounds?)(?![\p{L}])/iu);
     let amount = null;
     if (grams) {
       const value = parseFloat(grams[1].replace(',', '.'));
-      amount = /^(?:kg|l|litro)/i.test(grams[2]) ? value * 1000 : value;
+      amount = /^(?:lb|pound)/i.test(grams[2]) ? value * 453.6 : /^o/i.test(grams[2]) ? value * 28.35 : /^(?:kg|l)/i.test(grams[2]) ? value * 1000 : value;
     } else {
       const digit = query.match(/(?:^|\s)(\d+(?:[.,]\d+)?)(?:\s|$)/);
       const spelled = query.split(' ').find((w) => w in NUMBER_WORDS);
       const count = digit ? parseFloat(digit[1].replace(',', '.')) : spelled ? NUMBER_WORDS[spelled] : 1;
-      const unitWord = (/colher (?:de )?cha(?: |$)/.test(query) && food.units['colher de chá'] && 'colher de chá') || query.split(' ').map((w) => UNIT_WORDS[w]).find((u) => u && food.units[u]);
+      const unitWord = english ? query.split(' ').flatMap((w) => ENGLISH_UNITS[w] || []).find((u) => food.units[u]) : (/colher (?:de )?cha(?: |$)/.test(query) && food.units['colher de chá'] && 'colher de chá') || query.split(' ').map((w) => UNIT_WORDS[w]).find((u) => u && food.units[u]);
       amount = count * food.units[unitWord || food.unit];
     }
     if (amount > 0 && amount <= 5000) items.push(portion(food, amount));

@@ -3,6 +3,7 @@
 import { html, cls, readNumber, useEffect, useId, useLayoutEffect, useRef, useState } from '../ui.js';
 import { duration, WEEKDAYS, WEEKDAYS_SHORT, WEEK_ORDER } from '../domain/dates.js';
 import { COLORS } from '../colors.js';
+import { lang, tr } from '../i18n.js';
 import { Icon } from './Icon.js';
 import { Tile } from './Panel.js';
 
@@ -28,9 +29,9 @@ export function Text({ label, hint, value, onChange, area = false, type = 'text'
   </label>`;
 }
 
-const show = (value) => (value == null || value === '' ? '' : String(value).replace('.', ','));
+const show = (value) => (value == null || value === '' ? '' : String(value).replace('.', lang === 'pt' ? ',' : '.'));
 
-/** Número com vírgula, como se escreve no Brasil. Vazio vira null. */
+/** Número com vírgula em português e com ponto em inglês. Vazio vira null. */
 export function NumberField({ label, hint, unit, value, onChange, class: extra, ...rest }) {
   const [text, setText] = useState(show(value));
   useEffect(() => { if (readNumber(text) !== (value ?? null)) setText(show(value)); }, [value]);
@@ -100,7 +101,7 @@ export function Choices({ label, hint, options, value, onChange, multi = false }
 }
 
 /** Quadradinhos para escolher a cor de um projeto. */
-export function ColorPicker({ label = 'Cor', value, onChange }) {
+export function ColorPicker({ label = tr('Cor'), value, onChange }) {
   const id = useId();
   return html`<div class="field" role="group" aria-labelledby=${id}>
     <span class="label" id=${id}>${label}</span>
@@ -110,7 +111,7 @@ export function ColorPicker({ label = 'Cor', value, onChange }) {
   </div>`;
 }
 
-export function DayPicker({ label = 'Dias da semana', hint, value = [], onChange }) {
+export function DayPicker({ label = tr('Dias da semana'), hint, value = [], onChange }) {
   const id = useId();
   const toggle = (day) => onChange(value.includes(day) ? value.filter((d) => d !== day) : [...value, day]);
   return html`<div class="field" role="group" aria-labelledby=${id}>
@@ -145,7 +146,7 @@ export function WeekHours({ label, hint, value, onChange }) {
   const set = (day, hours) => onChange(value.map((h, i) => (i === day ? Math.max(0, Math.min(16, hours || 0)) : h)));
   return html`<div class="field" role="group" aria-labelledby=${id}>
     <span class="label" id=${id}>${label}</span>
-    <div class="week-hours">${WEEK_ORDER.map((day) => html`<${NumberField} key=${day} label=${WEEKDAYS_SHORT[day]} aria-label=${`Horas de ${WEEKDAYS[day]}`} value=${value[day] || null} placeholder="0" onChange=${(hours) => set(day, hours)} />`)}</div>
+    <div class="week-hours">${WEEK_ORDER.map((day) => html`<${NumberField} key=${day} label=${WEEKDAYS_SHORT[day]} aria-label=${tr`Horas de ${WEEKDAYS[day]}`} value=${value[day] || null} placeholder="0" onChange=${(hours) => set(day, hours)} />`)}</div>
     ${hint && html`<span class="hint">${hint}</span>`}
   </div>`;
 }
@@ -153,7 +154,7 @@ export function WeekHours({ label, hint, value, onChange }) {
 const PRESETS = [15, 30, 45, 60, 90, 120, 180];
 
 /** Duração: atalhos comuns e ajuste fino de 5 em 5 minutos. */
-export function DurationField({ label = 'Duração', hint, value, onChange, max = 720 }) {
+export function DurationField({ label = tr('Duração'), hint, value, onChange, max = 720 }) {
   return html`<div class="field">
     <span class="label">${label}</span>
     <div class="chips">${PRESETS.map((m) => html`<button type="button" class="chip" key=${m} aria-pressed=${String(m === value)} onClick=${() => onChange(m)}>${duration(m)}</button>`)}</div>

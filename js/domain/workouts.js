@@ -1,5 +1,8 @@
 // Treinos: biblioteca de exercícios, leitura de ficha em texto, volume e recordes.
 
+import { aliases, tr } from '../i18n.js';
+import { WEEKDAYS } from './dates.js';
+
 export const GROUPS = ['Peito', 'Costas', 'Ombro', 'Bíceps', 'Tríceps', 'Quadríceps', 'Posterior', 'Glúteo', 'Panturrilha', 'Abdômen', 'Cardio', 'Corpo todo'];
 
 // [nome, grupo, outras formas de escrever]
@@ -71,12 +74,12 @@ export const EXERCISES = [
 
 export const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
-const INDEX = EXERCISES.flatMap(([name, group, alias]) => [name, ...alias.split('|')].map((n) => ({ key: plain(n), name, group })))
+const INDEX = EXERCISES.flatMap(([name, group, alias]) => [name, tr(name), ...alias.split('|'), ...aliases(name).flatMap((a) => [a, `${a}s`])].map((n) => ({ key: plain(n), name: tr(name), group })))
   .sort((a, b) => b.key.length - a.key.length);
 
 /** Encontra o exercício da biblioteca que combina com o texto digitado. */
 export function findExercise(text) {
-  const query = ` ${plain(text).replace(/\b(?:com|de|na|no|em|c)\b/g, ' ').replace(/halteres/g, 'halter').replace(/\s+/g, ' ').trim()} `;
+  const query = ` ${plain(text).replace(/dumbbells/g, 'dumbbell').replace(/\b(?:com|de|na|no|em|c)\b/g, ' ').replace(/halteres/g, 'halter').replace(/\s+/g, ' ').trim()} `;
   if (query.trim().length < 3) return null;
   return INDEX.find((item) => query.includes(` ${item.key.replace(/\b(?:com|de|na|no|em)\b/g, ' ').replace(/halteres/g, 'halter').replace(/\s+/g, ' ').trim()} `)) || null;
 }
@@ -122,7 +125,7 @@ export function records(session, sessions) {
     .filter((r) => r.before > 0 && r.now > r.before + 0.01);
 }
 
-const DAY_HINTS = [[/\bdom(?:ingo)?\b/, 0], [/\bseg(?:unda)?\b/, 1], [/\bter(?:ca)?\b/, 2], [/\bqua(?:rta)?\b/, 3], [/\bqui(?:nta)?\b/, 4], [/\bsex(?:ta)?\b/, 5], [/\bsab(?:ado)?\b/, 6]];
+const DAY_HINTS = [[/\b(?:dom(?:ingo)?|sun(?:day)?)\b/, 0], [/\b(?:seg(?:unda)?|mon(?:day)?)\b/, 1], [/\b(?:ter(?:ca)?|tue(?:s(?:day)?)?)\b/, 2], [/\b(?:qua(?:rta)?|wed(?:nesday)?)\b/, 3], [/\b(?:qui(?:nta)?|thu(?:rs(?:day)?)?)\b/, 4], [/\b(?:sex(?:ta)?|fri(?:day)?)\b/, 5], [/\b(?:sab(?:ado)?|sat(?:urday)?)\b/, 6]];
 
 const restFrom = (line) => {
   const marked = line.match(/(?:desc(?:anso)?|interv(?:alo)?|rest|pausa)\.?\s*(?:de\s*)?:?\s*(\d+(?:[:.,]\d+)?)\s*('|min(?:utos?)?|m\b|"|s(?:eg(?:undos?)?)?)?/i)
@@ -141,19 +144,19 @@ const restFrom = (line) => {
 };
 
 const loadFrom = (line) => {
-  const match = line.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|quilos?)\b(?:\s*(?:cada(?:\s+lado)?|por lado))?/i);
-  return match ? { load: parseFloat(match[1].replace(',', '.')), text: line.replace(match[0], ' ') } : { load: 0, text: line };
+  const match = line.match(/(\d+(?:[.,]\d+)?)\s*(kg|kgs|quilos?|lbs?|pounds?)\b(?:\s*(?:cada(?:\s+lado)?|por lado|each(?:\s+side)?|per side))?/i);
+  return match ? { load: /^(?:lb|pound)/i.test(match[2]) ? Math.round(parseFloat(match[1].replace(',', '.')) * 0.9072) / 2 : parseFloat(match[1].replace(',', '.')), text: line.replace(match[0], ' ') } : { load: 0, text: line };
 };
 
 // "4x10", "3 x 12/10/8", "4 séries de 10 a 12 repetições", "3x falha", "3 x 30s".
 // Em "3x15 - 45 seg" o segundo número é descanso, por isso o hífen com espaços não aceita unidade de tempo depois.
 const UNIT = '\\s*(?:s(?:eg(?:undos?)?)?|min(?:utos?)?)(?![\\p{L}])';
-const REPS = `\\d{1,3}(?:(?:[-–]|\\s*[\\/,]\\s*|\\s+a\\s+)\\d{1,3}|\\s+[-–]\\s+\\d{1,3}(?!\\d|${UNIT}|\\s*["']))*(?:${UNIT})?`;
-const FAIL = '(?:at[eé]\\s+(?:a\\s+)?)?falha|m[aá]x(?:imo)?|amrap';
+const REPS = `\\d{1,3}(?:(?:[-–]|\\s*[\\/,]\\s*|\\s+(?:a|to)\\s+)\\d{1,3}|\\s+[-–]\\s+\\d{1,3}(?!\\d|${UNIT}|\\s*["']))*(?:${UNIT})?`;
+const FAIL = '(?:at[eé]\\s+(?:a\\s+)?)?falha|m[aá]x(?:imo)?|amrap|(?:to\\s+)?failure';
 const GAP = '(?:\\s{2,}|\\s*[|;]\\s*)';
 const SETS = [
   new RegExp(`(\\d{1,2})\\s*[x×*]\\s*(${REPS}|${FAIL})`, 'iu'),
-  new RegExp(`(\\d{1,2})\\s*s[eé]r(?:ies?)?\\.?\\s*(?:de|x|com)?\\s*(${REPS}|${FAIL})`, 'iu'),
+  new RegExp(`(\\d{1,2})\\s*(?:s[eé]r(?:ies?)?|sets?)\\.?\\s*(?:de|x|com|of)?\\s*(${REPS}|${FAIL})`, 'iu'),
   // Tabela com uma coluna para séries e outra para repetições: "Leg press   4   8-12".
   new RegExp(`(?<=\\p{L}[^|;]*)${GAP}([1-9])${GAP}(${REPS}|${FAIL})(?=\\s|[|;]|$)`, 'iu'),
 ];
@@ -167,16 +170,15 @@ export const repairOcr = (text) => text
   .replace(/(\d)\s*k(?:[aoq9]|kg)(?![\p{L}\d])/giu, '$1 kg')
   .replace(/(?<![\p{L}])(treino|ficha)\s+[ÀÁÂÃ](?![\p{L}])/giu, '$1 A');
 
-const DAY_NAMES = /(?<![\p{L}])(?:domingo|dom|segunda|seg|ter[cç]a|ter|quarta|qua|quinta|qui|sexta|sex|s[aá]bado|s[aá]b)(?:[- ]feira)?(?![\p{L}])/giu;
-const DAY_FULL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const DAY_NAMES = /(?<![\p{L}])(?:domingo|dom|segunda|seg|ter[cç]a|ter|quarta|qua|quinta|qui|sexta|sex|s[aá]bado|s[aá]b|(?:sun|mon|tues|wednes|thurs|fri|satur)days?|sun|mon|tue|wed|thu|fri)(?:[- ]feira)?(?![\p{L}])/giu;
 
 /** "TREINO A - SEGUNDA E QUINTA" vira "Treino A"; os dias já ficam no campo próprio. */
 function sheetName(line, days) {
   let name = line.replace(DAY_NAMES, '\u0001')
-    .replace(/(?:[\s,;/&]*(?<![\p{L}])[ea](?![\p{L}]))?[\s,;/&]*\u0001/giu, ' ')
+    .replace(/(?:[\s,;/&]*(?<![\p{L}])(?:[ea]|and|to)(?![\p{L}]))?[\s,;/&]*\u0001/giu, ' ')
     .replace(/\(\s*\)/g, ' ').replace(/^[\s:;,–—\-/|]+|[\s:;,–—\-/|]+$/g, '').replace(/^\((.+)\)$/, '$1').replace(/\s+/g, ' ').trim();
-  if (!name) return `Treino de ${days.map((d) => DAY_FULL[d]).join(' e ')}`;
-  if (name === name.toUpperCase()) name = name.toLowerCase().replace(/^((?:treino|ficha|s[eé]rie|dia|divis[aã]o)\s+)([a-z])(?![\p{L}])/iu, (_, word, letter) => word + letter.toUpperCase());
+  if (!name) return tr`Treino de ${days.map((d) => WEEKDAYS[d]).join(tr(' e '))}`;
+  if (name === name.toUpperCase()) name = name.toLowerCase().replace(/^((?:treino|ficha|s[eé]rie|dia|divis[aã]o|workout|day)\s+)([a-z])(?![\p{L}])/iu, (_, word, letter) => word + letter.toUpperCase());
   return name[0].toUpperCase() + name.slice(1);
 }
 
@@ -201,7 +203,7 @@ export function parseWorkoutText(text) {
     const match = SETS.map((regex) => loadInfo.text.match(regex)).find(Boolean);
     if (!match) {
       const simple = plain(line);
-      const heading = /^(?:treino|ficha|dia|serie)\b/.test(simple) || /^[a-e]$|^[a-e] /.test(simple) || DAY_HINTS.some(([r]) => r.test(simple));
+      const heading = /^(?:treino|ficha|dia|serie|workout|day|push|pull|legs|upper|lower|full body)\b/.test(simple) || /^[a-e]$|^[a-e] /.test(simple) || DAY_HINTS.some(([r]) => r.test(simple));
       if (heading && line.length <= 60) {
         const days = DAY_HINTS.filter(([r]) => r.test(simple)).map(([, d]) => d);
         open(sheetName(line, days), days);
@@ -212,16 +214,16 @@ export function parseWorkoutText(text) {
     const sets = +match[1];
     if (!sets || sets > 12) continue;
     const restInfo = restFrom(loadInfo.text.replace(match[0], ' | '));
-    const [before, after] = restInfo.text.split('|').map((part) => part.replace(/\b(?:reps?|repeti[cç](?:[aã]o|[oõ]es))\b\.?/gi, ' ').replace(/[\s:;,–—\-()|]+$/g, '').replace(/^[\s:;,–—\-()|]+/g, '').replace(/\s+/g, ' ').trim());
+    const [before, after] = restInfo.text.split('|').map((part) => part.replace(/\b(?:reps?|repetitions?|repeti[cç](?:[aã]o|[oõ]es))\b\.?/gi, ' ').replace(/[\s:;,–—\-()|]+$/g, '').replace(/^[\s:;,–—\-()|]+/g, '').replace(/\s+/g, ' ').trim());
     const name = before?.length >= 3 ? before : after;
     if (!name || name.length < 3) continue;
     const known = findExercise(name);
-    if (!current) open('Treino importado');
+    if (!current) open(tr('Treino importado'));
     current.exercises.push({
       name: known && plain(name).split(' ').length <= 2 ? known.name : name[0].toUpperCase() + name.slice(1),
       group: known?.group || '',
       sets,
-      reps: match[2].replace(/\s*(-|–|a)\s*(?=\d)/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(),
+      reps: match[2].replace(/\s*(-|–|a|to)\s*(?=\d)/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(),
       load: loadInfo.load,
       rest: restInfo.rest ?? 60,
       note: before?.length >= 3 && after && after.length > 2 ? after : '',

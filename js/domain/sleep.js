@@ -1,5 +1,6 @@
 // Medidor de sono: duração, dívida da semana e regularidade.
 
+import { tr } from '../i18n.js';
 import { addDays, toClock, toMinutes, today } from './dates.js';
 
 /** Minutos dormidos entre dois horários, mesmo passando da meia-noite. */
@@ -42,4 +43,4 @@ export function regularity(beds) {
 /** Hora de ir para a cama: acordar menos a meta, menos 15 minutos para pegar no sono. */
 export const bedtimeFor = (wake, goal) => toClock(toMinutes(wake) - goal - 15);
 
-export const QUALITY = ['Péssimo', 'Ruim', 'Ok', 'Bom', 'Ótimo'];
+export const QUALITY = [tr('Péssimo'), tr('Ruim'), tr('Ok'), tr('Bom'), tr('Ótimo')];

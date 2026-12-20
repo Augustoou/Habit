@@ -1,5 +1,6 @@
 // Comida e água: o que entrou no dia, de onde vieram as calorias e a semana em barras.
 
+import { tr } from '../i18n.js';
 import { html, num, toast, upper, useNow, useState } from '../ui.js';
 import { db, profile, remove, saveProfile } from '../store.js';
 import { link } from '../router.js';
@@ -27,10 +28,10 @@ export default function Comida({ route }) {
 
   const actions = html`<${DayNav} prev=${link('comida', addDays(date, -1))} next=${past && link('comida', addDays(date, 1))} now=${past && link('comida')} />
     <button class="btn line" onClick=${() => setGoalsOpen(true)}>Mudar metas</button>`;
-  const title = left > 50 ? `Ainda cabem ${num(left)} kcal` : left < -150 ? `Passou ${num(-left)} kcal da meta` : 'Você chegou na meta';
+  const title = left > 50 ? tr`Ainda cabem ${num(left)} kcal` : left < -150 ? tr`Passou ${num(-left)} kcal da meta` : tr('Você chegou na meta');
 
   return html`<${Page} title="Comida e água" lead=${upper(relativeDay(date))} icon=${html`<${Tile} icon="comida" size=${46} />`} actions=${actions} side=${html`<${Water} date=${date} goal=${goals.water} />`}>
-    <${Meter} label="Calorias do dia" value=${num(goals.kcal - left)} unit="kcal" title=${title} text=${left < -150 ? 'Um dia não muda nada sozinho. A média da semana é que conta.' : `Meta de ${num(goals.kcal)} kcal`}>
+    <${Meter} label="Calorias do dia" value=${num(goals.kcal - left)} unit="kcal" title=${title} text=${left < -150 ? tr('Um dia não muda nada sozinho. A média da semana é que conta.') : tr`Meta de ${num(goals.kcal)} kcal`}>
       <${CaloriesBar} meals=${meals} goal=${goals.kcal} height=${34} />
       <ul class="macros">${MACROS.map(([key, name, color]) => {
     const grams = sum(meals, (m) => m[key]);
@@ -56,8 +57,8 @@ function Water({ date, goal }) {
   return html`
     <${WaterPanel} date=${date} goal=${goal}>
       <div class="between">
-        <span class="strong">${missing > 0 ? `${missing === 1 ? 'Falta 1 copo' : `Faltam ${missing} copos`}` : 'Meta batida'}</span>
-        ${last && html`<button class="textbtn" onClick=${() => toast(`${num(last.ml)} ml retirados`, { action: 'Desfazer', onAction: remove('water', last.id) })}>Tirar o último</button>`}
+        <span class="strong">${missing > 0 ? `${missing === 1 ? tr('Falta 1 copo') : tr`Faltam ${missing} copos`}` : tr('Meta batida')}</span>
+        ${last && html`<button class="textbtn" onClick=${() => toast(tr`${num(last.ml)} ml retirados`, { action: tr('Desfazer'), onAction: remove('water', last.id) })}>Tirar o último</button>`}
       </div>
     <//>
     <${Panel} color="ciano" plain=${true} title="Água da semana">
@@ -70,12 +71,12 @@ function GoalSheet({ onClose }) {
   const auto = dailyGoals(db(), { ...me, waterGoal: null, kcalGoal: null, proteinGoal: null });
   const [form, setForm] = useState({ waterGoal: me.waterGoal, kcalGoal: me.kcalGoal, proteinGoal: me.proteinGoal, cup: me.cup });
   const set = (changes) => setForm({ ...form, ...changes });
-  const save = () => { saveProfile({ ...form, waterGoal: form.waterGoal || null, kcalGoal: form.kcalGoal || null, proteinGoal: form.proteinGoal || null }); toast('Metas atualizadas'); onClose(); };
+  const save = () => { saveProfile({ ...form, waterGoal: form.waterGoal || null, kcalGoal: form.kcalGoal || null, proteinGoal: form.proteinGoal || null }); toast(tr('Metas atualizadas')); onClose(); };
   return html`<${Sheet} title="Suas metas" onClose=${onClose} footer=${html`<button class="btn wide" onClick=${save}>Salvar metas</button>`}>
     <p>Deixe em branco para o Habit calcular pelo seu peso, idade e treino.</p>
-    <${NumberField} label="Água" unit="ml" value=${form.waterGoal} onChange=${(waterGoal) => set({ waterGoal })} hint=${`Calculado: ${num(auto.water)} ml`} />
-    <${NumberField} label="Calorias" unit="kcal" value=${form.kcalGoal} onChange=${(kcalGoal) => set({ kcalGoal })} hint=${`Calculado: ${num(auto.kcal)} kcal`} />
-    <${NumberField} label="Proteína" unit="g" value=${form.proteinGoal} onChange=${(proteinGoal) => set({ proteinGoal })} hint=${`Calculado: ${num(auto.protein)} g`} />
+    <${NumberField} label="Água" unit="ml" value=${form.waterGoal} onChange=${(waterGoal) => set({ waterGoal })} hint=${tr`Calculado: ${num(auto.water)} ml`} />
+    <${NumberField} label="Calorias" unit="kcal" value=${form.kcalGoal} onChange=${(kcalGoal) => set({ kcalGoal })} hint=${tr`Calculado: ${num(auto.kcal)} kcal`} />
+    <${NumberField} label="Proteína" unit="g" value=${form.proteinGoal} onChange=${(proteinGoal) => set({ proteinGoal })} hint=${tr`Calculado: ${num(auto.protein)} g`} />
     <${Stepper} label="Tamanho do seu copo" value=${form.cup} onChange=${(cup) => set({ cup })} step=${50} min=${100} max=${1000} format=${(v) => `${v} ml`} />
   <//>`;
 }

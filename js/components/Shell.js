@@ -1,5 +1,6 @@
 // Moldura do app: menu ao lado no computador, barra de baixo no celular, cabeçalho de cada tela.
 
+import { tr } from '../i18n.js';
 import { html, cls, useEffect, useRef, useState } from '../ui.js';
 import { link } from '../router.js';
 import { db, profile, shown } from '../store.js';
@@ -25,7 +26,7 @@ export const Brand = ({ size = 34 }) => html`<svg class="brand-mark" width=${siz
 </svg>`;
 
 const Place = ({ name, current, badge, onClick }) => html`<a class="nav" data-c=${PLACES[name].color} href=${link(name)} title=${PLACES[name].label} aria-current=${current === name ? 'page' : null} onClick=${onClick}>
-  <${Tile} icon=${name} /><span class="grow">${PLACES[name].label}</span>${badge > 0 && html`<span class="badge" aria-label=${`${badge} por fazer`}>${badge}</span>`}
+  <${Tile} icon=${name} /><span class="grow">${PLACES[name].label}</span>${badge > 0 && html`<span class="badge" aria-label=${tr`${badge} por fazer`}>${badge}</span>`}
 </a>`;
 
 export function Rail({ current, id }) {
@@ -45,7 +46,7 @@ export function Rail({ current, id }) {
     <div class="rail-links rail-end">
       <${Place} name="conversa" current=${current} />
       <a class="nav" data-c="cinza" href=${link('ajustes')} title="Ajustes" aria-current=${current === 'ajustes' ? 'page' : null}>
-        ${me.name ? html`<${Tile} class="avatar" color="violeta" letter=${me.name} />` : html`<${Tile} icon="ajustes" />`}<span class="grow">${me.name || 'Ajustes'}</span>
+        ${me.name ? html`<${Tile} class="avatar" color="violeta" letter=${me.name} />` : html`<${Tile} icon="ajustes" />`}<span class="grow">${me.name || tr('Ajustes')}</span>
         ${me.name && html`<span class="percent"><${Icon} name="ajustes" size=${18} /></span>`}
       </a>
     </div>
@@ -56,14 +57,14 @@ export function Rail({ current, id }) {
 function AddSheet({ onClose }) {
   const { cup } = profile();
   const items = [
-    ['hoje', link('hoje', 'nova'), 'Tarefa', 'ok'],
-    ['comida', link('comida'), 'Refeição', 'comida'],
-    ['comida', null, `${cup} ml de água`, 'agua', 'ciano', () => drink(today(), cup)],
-    ['sono', link('sono'), 'Sono', 'sono'],
-    ['projetos', link('projetos', 'novo'), 'Projeto', 'projetos'],
-    ['treinos', link('treinos', 'nova'), 'Ficha de treino', 'treinos'],
-    ['foguinhos', link('foguinhos', 'novo'), 'Foguinho', 'foguinhos'],
-    ['corpo', link('corpo'), 'Medidas do corpo', 'corpo'],
+    ['hoje', link('hoje', 'nova'), tr('Tarefa'), 'ok'],
+    ['comida', link('comida'), tr('Refeição'), 'comida'],
+    ['comida', null, tr`${cup} ml de água`, 'agua', 'ciano', () => drink(today(), cup)],
+    ['sono', link('sono'), tr('Sono'), 'sono'],
+    ['projetos', link('projetos', 'novo'), tr('Projeto'), 'projetos'],
+    ['treinos', link('treinos', 'nova'), tr('Ficha de treino'), 'treinos'],
+    ['foguinhos', link('foguinhos', 'novo'), tr('Foguinho'), 'foguinhos'],
+    ['corpo', link('corpo'), tr('Medidas do corpo'), 'corpo'],
   ].filter(([place]) => shown(place));
   return html`<${Sheet} title="Adicionar" onClose=${onClose}>
     <div class="more">${items.map(([place, href, label, icon, color, act]) => {
@@ -96,7 +97,7 @@ export function Dock({ current }) {
 }
 
 /** Setas para andar no tempo. `now` é o link de volta para hoje, quando a tela está em outro dia. */
-export const DayNav = ({ prev, next, now, labels = ['Dia anterior', 'Próximo dia'] }) => html`<div class="day-nav">
+export const DayNav = ({ prev, next, now, labels = [tr('Dia anterior'), tr('Próximo dia')] }) => html`<div class="day-nav">
   <a href=${prev} aria-label=${labels[0]}><${Icon} name="voltar" size=${20} /></a>
   ${now && html`<a class="day-nav-today" href=${now}>Voltar para hoje</a>`}
   ${next && html`<a href=${next} aria-label=${labels[1]}><${Icon} name="abrir" size=${20} /></a>`}

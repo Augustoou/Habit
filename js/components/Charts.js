@@ -1,6 +1,7 @@
 // Gráficos em SVG, de uma série só, na cor de onde estão. Todos respondem a mouse, toque e teclado,
 // e todos têm os mesmos números numa tabela.
 
+import { tr } from '../i18n.js';
 import { html, num, useState, useWidth } from '../ui.js';
 import { diffDays, duration, formatDate, formatShort, WEEKDAYS_SHORT, weekday } from '../domain/dates.js';
 
@@ -68,7 +69,7 @@ export function LineChart({ points, target = null, unit = '', label, height = 22
 
   return html`<figure class="stack-s">
     <div class="chart" ref=${ref}>
-      <svg width=${width} height=${height} role="img" aria-label=${`${label}: ${num(last.value, digits)} ${unit} em ${formatDate(last.date)}`} ...${bind}>
+      <svg width=${width} height=${height} role="img" aria-label=${tr`${label}: ${num(last.value, digits)} ${unit} em ${formatDate(last.date)}`} ...${bind}>
         ${marks.map((v) => html`<line class="tick" x1=${M.left} x2=${width - M.right} y1=${y(v)} y2=${y(v)} /><text x=${M.left - 8} y=${y(v) + 4} text-anchor="end">${num(v, 1)}</text>`)}
         <text x=${M.left} y=${height - 6}>${formatShort(points[0].date)}</text>
         ${points.length > 1 && html`<text x=${width - M.right} y=${height - 6} text-anchor="end">${formatShort(last.date)}</text>`}
@@ -80,7 +81,7 @@ export function LineChart({ points, target = null, unit = '', label, height = 22
       </svg>
       ${at && html`<${Tip} x=${x(at)} y=${y(at.value)} width=${width}><b>${num(at.value, digits)} ${unit}</b>${formatDate(at.date)}<//>`}
     </div>
-    <${Table} head=${['Dia', label]} rows=${[...points].reverse().map((p) => [formatDate(p.date), `${num(p.value, digits)} ${unit}`])} />
+    <${Table} head=${[tr('Dia'), label]} rows=${[...points].reverse().map((p) => [formatDate(p.date), `${num(p.value, digits)} ${unit}`])} />
   </figure>`;
 }
 
@@ -114,7 +115,7 @@ export function BarChart({ items, target = null, unit = '', label, height = 200,
       </svg>
       ${pick != null && html`<${Tip} x=${cx(pick)} y=${y(items[pick].value)} width=${width}><b>${num(items[pick].value, digits)} ${unit}</b>${formatDate(items[pick].date)}<//>`}
     </div>
-    <${Table} head=${['Dia', label]} rows=${items.map((i) => [formatDate(i.date), `${num(i.value, digits)} ${unit}`])} />
+    <${Table} head=${[tr('Dia'), label]} rows=${items.map((i) => [formatDate(i.date), `${num(i.value, digits)} ${unit}`])} />
   </figure>`;
 }
 
@@ -149,8 +150,8 @@ export function NightChart({ nights, height = 260, label }) {
           ${(slot > 30 || i % 2 === (nights.length - 1) % 2) && html`<text x=${cx(i)} y=${height - 8} text-anchor="middle" class=${pick === i ? 'value' : ''}>${WEEKDAYS_SHORT[weekday(n.date)]}</text>`}`)}
       </svg>
       ${night && html`<${Tip} x=${cx(pick)} y=${night.record ? y(shift(night.record.bed)) : M.top + plot / 2} width=${width}>
-        <b>${night.record ? duration(night.record.minutes) : 'Sem registro'}</b>${formatDate(night.date)}${night.record ? html`<br />das ${night.record.bed} às ${night.record.wake}` : ''}<//>`}
+        <b>${night.record ? duration(night.record.minutes) : tr('Sem registro')}</b>${formatDate(night.date)}${night.record ? html`<br />das ${night.record.bed} às ${night.record.wake}` : ''}<//>`}
     </div>
-    <${Table} head=${['Dia', 'Dormi', 'Acordei', 'Total']} rows=${[...logged].reverse().map((n) => [formatDate(n.date), n.record.bed, n.record.wake, duration(n.record.minutes)])} />
+    <${Table} head=${[tr('Dia'), tr('Dormi'), tr('Acordei'), 'Total']} rows=${[...logged].reverse().map((n) => [formatDate(n.date), n.record.bed, n.record.wake, duration(n.record.minutes)])} />
   </figure>`;
 }

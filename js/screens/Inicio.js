@@ -1,5 +1,6 @@
 // Primeiro acesso. O app não sabe nada da pessoa, então pergunta aos poucos. Toda etapa pode ser pulada.
 
+import { tr } from '../i18n.js';
 import { html, num, toast, useState } from '../ui.js';
 import { db, profile, saveProfile } from '../store.js';
 import { go, link } from '../router.js';
@@ -12,6 +13,7 @@ import { FLAMES } from '../domain/flames.js';
 import { account, hasCloud, keptIn } from '../services/account.js';
 import { restoreBackup } from '../services/backup.js';
 import { isLocal } from '../services/install.js';
+import { LangButton } from '../components/Lang.js';
 import { Brand } from '../components/Shell.js';
 import { SegBar } from '../components/Bars.js';
 import { Flame } from '../components/Flame.js';
@@ -23,12 +25,12 @@ import { AccountForm } from './Conta.js';
 
 // Cada etapa tem uma cor e acende uma chama diferente.
 const STEPS = [
-  { key: 'conta', color: 'azul', flame: 0, title: 'Comece com a sua conta', lead: 'Com ela, tudo fica salvo e aparece igual no PC e no celular.', View: Account, when: () => hasCloud() || isLocal() },
-  { key: 'nome', color: 'violeta', flame: 1, title: 'Vamos montar o seu Habit', lead: 'São poucas perguntas. Pule o que não quiser responder agora, dá para mudar tudo depois.', View: Name },
-  { key: 'areas', color: 'laranja', flame: 2, title: 'O que você quer acompanhar?', lead: 'Marque quantos quiser. O resto fica fora do menu até você precisar. Tarefas do dia já vêm ligadas.', View: Areas },
-  { key: 'corpo', color: 'rosa', flame: 4, title: 'Um pouco sobre o seu corpo', lead: 'É daqui que saem suas metas de água e comida e a data em que você chega ao objetivo.', View: Body, when: (areas) => !areas || areas.includes('treinos') || areas.includes('comida') },
-  { key: 'rotina', color: 'amarelo', flame: 9, title: 'Como é a sua semana?', lead: 'O Habit usa isso para não deixar você marcar mais do que aguenta.', View: Routine },
-  { key: 'ia', color: 'ciano', flame: 10, title: 'Quem vai responder você?', lead: 'O Habit tem uma conversa para dúvidas, projetos e os dias difíceis. Escolha de onde vem a resposta.', View: Assistant },
+  { key: 'conta', color: 'azul', flame: 0, title: tr('Comece com a sua conta'), lead: tr('Com ela, tudo fica salvo e aparece igual no PC e no celular.'), View: Account, when: () => hasCloud() || isLocal() },
+  { key: 'nome', color: 'violeta', flame: 1, title: tr('Vamos montar o seu Habit'), lead: tr('São poucas perguntas. Pule o que não quiser responder agora, dá para mudar tudo depois.'), View: Name },
+  { key: 'areas', color: 'laranja', flame: 2, title: tr('O que você quer acompanhar?'), lead: tr('Marque quantos quiser. O resto fica fora do menu até você precisar. Tarefas do dia já vêm ligadas.'), View: Areas },
+  { key: 'corpo', color: 'rosa', flame: 4, title: tr('Um pouco sobre o seu corpo'), lead: tr('É daqui que saem suas metas de água e comida e a data em que você chega ao objetivo.'), View: Body, when: (areas) => !areas || areas.includes('treinos') || areas.includes('comida') },
+  { key: 'rotina', color: 'amarelo', flame: 9, title: tr('Como é a sua semana?'), lead: tr('O Habit usa isso para não deixar você marcar mais do que aguenta.'), View: Routine },
+  { key: 'ia', color: 'ciano', flame: 10, title: tr('Quem vai responder você?'), lead: tr('O Habit tem uma conversa para dúvidas, projetos e os dias difíceis. Escolha de onde vem a resposta.'), View: Assistant },
 ];
 
 export default function Inicio({ route }) {
@@ -48,11 +50,12 @@ export default function Inicio({ route }) {
   return html`<main class="start" id="conteudo" tabindex="-1" data-c=${step.color}>
     <header class="start-top">
       <span class="brand"><${Brand} /><span>Habit</span></span>
-      <button class="textbtn" onClick=${() => { saveProfile({ onboarded: true }); go('hoje'); }}>Pular tudo</button>
+      <span class="row"><${LangButton} />
+        <button class="textbtn" onClick=${() => { saveProfile({ onboarded: true }); go('hoje'); }}>Pular tudo</button></span>
     </header>
     <div class="start-body">
       <section class="start-form" key=${step.key}>
-        <${SegBar} height=${14} label=${`Etapa ${index + 1} de ${steps.length}`} parts=${steps.map((s, i) => ({ key: s.key, size: 1, fill: i <= index ? 1 : 0, color: s.color }))} />
+        <${SegBar} height=${14} label=${tr`Etapa ${index + 1} de ${steps.length}`} parts=${steps.map((s, i) => ({ key: s.key, size: 1, fill: i <= index ? 1 : 0, color: s.color }))} />
         <div><h1 class="title">${step.title}</h1><p class="lead">${step.lead}</p></div>
         <${step.View} next=${next} back=${index > 0 && link('inicio', steps[index - 1].key)} />
       </section>
@@ -64,14 +67,14 @@ export default function Inicio({ route }) {
 function FlameCard({ level }) {
   const wide = matchMedia('(min-width: 900px)').matches;
   return html`<aside class="panel start-flame" key=${level} ...${flameTint(level)}>
-    <${Flame} level=${level} size=${wide ? 230 : 84} tight=${!wide} label=${`Chama ${FLAMES[level].name}`} />
+    <${Flame} level=${level} size=${wide ? 230 : 84} tight=${!wide} label=${tr`Chama ${FLAMES[level].name}`} />
     <div><p class="h2">Chama ${FLAMES[level].name}</p><p>${FLAMES[level].about}</p>
       <p class="small mute">Uma das treze que você acende mantendo seus hábitos.</p></div>
   </aside>`;
 }
 
 /** Botões do fim de cada etapa. Sem `onSkip`, continuar já serve como pular. */
-const Foot = ({ back, label = 'Continuar', disabled, onSkip }) => html`<div class="row start-foot">
+const Foot = ({ back, label = tr('Continuar'), disabled, onSkip }) => html`<div class="row start-foot">
   <button class="btn" disabled=${disabled}>${label}</button>
   ${back && html`<a class="btn line" href=${back}>Voltar</a>`}
   ${onSkip && html`<button type="button" class="textbtn" onClick=${onSkip}>Pular</button>`}
@@ -99,7 +102,7 @@ function Name({ next, back }) {
     try {
       await restoreBackup(file);
       saveProfile({ onboarded: true });
-      toast('Backup restaurado');
+      toast(tr('Backup restaurado'));
       go('hoje');
     } catch (error) { toast(error.message); }
   };
@@ -115,7 +118,7 @@ function Name({ next, back }) {
 function Areas({ next, back }) {
   const [areas, setAreas] = useState(profile().areas || []);
   return html`<form class="form" onSubmit=${onSubmit(() => { saveProfile({ areas: areas.length ? areas : null }); next(); })}>
-    <${Choices} multi=${true} value=${areas} onChange=${setAreas} options=${TRACKS} hint=${areas.length ? '' : 'Sem marcar nada, tudo aparece.'} />
+    <${Choices} multi=${true} value=${areas} onChange=${setAreas} options=${TRACKS} hint=${areas.length ? '' : tr('Sem marcar nada, tudo aparece.')} />
     <${Foot} back=${back} />
   </form>`;
 }
@@ -135,7 +138,7 @@ function Body({ next, back }) {
   </form>`;
 }
 
-const PRESETS = [[0, 'Nada fixo'], [4, '4 horas'], [6, '6 horas'], [8, '8 horas']];
+const PRESETS = [[0, tr('Nada fixo')], [4, tr('4 horas')], [6, tr('6 horas')], [8, tr('8 horas')]];
 
 function Routine({ next, back }) {
   const me = profile();
@@ -148,7 +151,7 @@ function Routine({ next, back }) {
   return html`<form class="form" onSubmit=${onSubmit(() => { saveProfile({ ...form, bed }); next(); })}>
     <div class="cols">
       <${Text} label="Que horas você acorda" type="time" value=${form.wake} onChange=${(wake) => wake && set({ wake })} />
-      <${Stepper} label="Quanto quer dormir" value=${form.sleepGoal} onChange=${(sleepGoal) => set({ sleepGoal })} step=${15} min=${300} max=${720} format=${duration} hint=${`Deite às ${bed}.`} />
+      <${Stepper} label="Quanto quer dormir" value=${form.sleepGoal} onChange=${(sleepGoal) => set({ sleepGoal })} step=${15} min=${300} max=${720} format=${duration} hint=${tr`Deite às ${bed}.`} />
     </div>
     <${Chips} label="Escola ou trabalho, de segunda a sexta" options=${PRESETS} value=${week.every((h) => h === week[0]) ? week[0] : null} onChange=${(h) => set({ fixedHours: [form.fixedHours[0], h, h, h, h, h, form.fixedHours[6]] })} />
     <${WeekHours} label="Horas ocupadas em cada dia" value=${form.fixedHours} onChange=${(fixedHours) => set({ fixedHours })} />
@@ -161,7 +164,7 @@ function Assistant({ next, back }) {
   const [mode, setMode] = useState('basico');
   return html`<form class="form" onSubmit=${onSubmit(() => next(mode === 'basico' ? null : ['ajustes', 'ia', mode]))}>
     <${Choices} value=${mode} onChange=${setMode} options=${AI_OPTIONS} hint="Dá para trocar quando quiser, em Ajustes." />
-    <${Foot} back=${back} label=${mode === 'basico' ? 'Entrar no Habit' : 'Entrar e ligar a IA'} />
+    <${Foot} back=${back} label=${mode === 'basico' ? tr('Entrar no Habit') : tr('Entrar e ligar a IA')} />
   </form>`;
 }
 
