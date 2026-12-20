@@ -1,5 +1,6 @@
 // Ponto único de acesso à IA. As telas chamam estas funções e não sabem qual motor respondeu.
 //
+//   habit     a IA do Habit: Gemini pelo Firebase do site (gemini.js). Grátis, já vem ligada.
 //   basico    regras do Habit (coach.js). Sempre funciona, offline.
 //   aparelho  modelo aberto no navegador, pela placa de vídeo (webllm.js). Grátis e privado.
 //   servico   serviço na nuvem com a chave do usuário (compat.js). Vários têm plano grátis.
@@ -12,6 +13,7 @@ import { db, device, profile, saveDevice } from '../store.js';
 import { estimateLocal, totalHours } from '../domain/projects.js';
 import { parsePlan } from '../domain/plan.js';
 import { plain } from '../domain/workouts.js';
+import { ageOf } from '../domain/body.js';
 import { AiError } from './errors.js';
 import { coachReply, isAboutData } from './coach.js';
 import { CRISIS_TEXT, isCrisis, supportReply } from './support.js';
@@ -19,12 +21,30 @@ import { cleanFoods, cleanPlan, cleanSheets, cleanSteps, parseJson, splitSuggest
 import { chatPrompt, FOOD_SCHEMA, foodPrompt, notePrompt, PLAN_SCHEMA, planPrompt, PROJECT_SCHEMA, projectPrompt, SHEET_SCHEMA, sheetPrompt, SMALL_CHAT, smallState, supportPrompt } from './prompts.js';
 import { claudeAsk, CLAUDE_MODELS } from './claude.js';
 import { compatAsk, SERVICES } from './compat.js';
+import { habitAsk, habitReady } from './gemini.js';
 import { LOCAL_MODELS, localAsk, prepareLocal } from './webllm.js';
 
-const DEFAULTS = { mode: 'basico', local: 'gemma', service: 'groq', keys: {}, models: {}, customUrl: '', claudeModel: 'claude-opus-5-5', shareQuit: false };
+const DEFAULTS = { mode: 'habit', local: 'gemma', service: 'groq', keys: {}, models: {}, customUrl: '', claudeModel: 'claude-opus-5-5', shareQuit: false };
 
-export const aiSettings = () => ({ ...DEFAULTS, ...device().ai });
-export const saveAi = (changes) => saveDevice({ ai: { ...aiSettings(), ...changes } });
+/**
+ * Quem nunca escolheu uma IA de propósito passa a usar a IA do Habit. Isso inclui quem tinha o modelo do
+ * aparelho, que no celular derrubava o navegador. A escolha feita depois disso é respeitada (v: 2).
+ */
+export function aiSettings() {
+  const saved = device().ai || {};
+  const settings = { ...DEFAULTS, ...saved };
+  if (!saved.v && ['basico', 'aparelho'].includes(saved.mode)) settings.mode = 'habit';
+  return settings;
+}
+export const saveAi = (changes) => saveDevice({ ai: { ...aiSettings(), ...changes, v: 2 } });
+
+/** A IA do Habit pode ser usada aqui? `reason`: 'site' (o dono ainda não ligou) ou 'idade' (termos do Google). */
+export function habitStatus() {
+  if (!habitReady()) return { ok: false, reason: 'site' };
+  const age = ageOf(profile());
+  if (age != null && age < 18) return { ok: false, reason: 'idade' };
+  return { ok: true };
+}
 
 export function serviceConfig(settings = aiSettings()) {
   const service = settings.service;
@@ -33,6 +53,7 @@ export function serviceConfig(settings = aiSettings()) {
 
 /** Qual IA está ligada, pronta para mostrar na tela. `big` indica um modelo capaz de conversa livre. */
 export function aiInfo(settings = aiSettings()) {
+  if (settings.mode === 'habit' && habitStatus().ok) return { mode: 'habit', big: true, name: tr('IA do Habit') };
   if (settings.mode === 'claude' && settings.keys.claude) {
     return { mode: 'claude', big: true, name: CLAUDE_MODELS.find((m) => m.id === settings.claudeModel)?.name || 'Claude' };
   }
@@ -49,6 +70,7 @@ export function aiInfo(settings = aiSettings()) {
 async function ask({ system, state, messages, files, schema, onText, signal, effort, maxTokens }) {
   const settings = aiSettings();
   const { mode } = aiInfo(settings);
+  if (mode === 'habit') return habitAsk({ system, messages, files, schema, onText, signal, effort, maxTokens });
   if (mode === 'claude') return claudeAsk({ key: settings.keys.claude, model: settings.claudeModel, system, messages, files, schema, onText, signal, effort, ...(maxTokens > 8000 && { maxTokens }) });
   if (mode === 'servico') return compatAsk({ config: serviceConfig(settings), system, messages, files, json: Boolean(schema), onText, signal });
   if (mode === 'aparelho') return localAsk({ model: settings.local, system, state, messages, schema, onText, signal, maxTokens });
@@ -168,7 +190,7 @@ export async function importPlan({ text = '', files = [], onStatus }) {
   // IA que enxerga recebe o arquivo original: entende tabela, letra de mão e foto torta melhor que o leitor do aparelho.
   const parts = new Map();
   for (const file of files) {
-    const part = info.big && await docs.filePart(file, { pdf: info.mode === 'claude' }).catch(() => null);
+    const part = info.big && await docs.filePart(file, { pdf: ['claude', 'habit'].includes(info.mode) }).catch(() => null);
     if (part) parts.set(file, part);
     // Do PDF também sai o texto, porque o endereço dos vídeos não aparece na página desenhada.
     if (!part) await open(file);

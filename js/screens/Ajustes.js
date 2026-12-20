@@ -88,7 +88,7 @@ function Assistant() {
   const basic = info.mode === 'basico';
   return html`<${Panel} color="ciano" solid=${true} icon="conversa" title="Quem responde">
     <p class="big">${info.name}</p>
-    <p>${basic ? tr('Responde sobre o seu dia, sem internet. Para conversar sobre qualquer assunto, ligue uma IA. Tem opção grátis no próprio aparelho e na nuvem.') : tr('Conversa, divide projetos em etapas e comenta seus resultados.')}</p>
+    <p>${basic ? tr('Responde sobre o seu dia, sem internet. Para conversar sobre qualquer assunto, ligue uma IA.') : tr('Conversa, divide projetos em etapas e comenta seus resultados.')}</p>
     <div><a class="btn" href=${link('ajustes', 'ia')}>${basic ? tr('Escolher uma IA') : tr('Trocar de IA')}</a></div>
   <//>`;
 }

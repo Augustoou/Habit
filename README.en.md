@@ -4,7 +4,7 @@
 
 **[Open Habit](https://augustoou.github.io/Habit/)**
 
-Tasks, workouts, projects, habits, food and sleep in one place, with an AI that runs for free on your own device. With an account, your PC and phone show the same thing. It keeps working without internet. In English and Portuguese.
+Tasks, workouts, projects, habits, food and sleep in one place, with a free AI that's already on. With an account, your PC and phone show the same thing. It keeps working without internet. In English and Portuguese.
 
 > **Built with AI.** The idea, the choices and the hands-on testing are mine. The code was written with Claude, by Anthropic.
 
@@ -62,14 +62,14 @@ On a computer, just open the same address. In Chrome and Edge, the icon at the e
 
 ## The AI
 
-You choose who answers in Settings, and you can change it whenever you like.
+**Habit AI** is already on, with no account and no key: it's Google's Gemini, through the site's own Firebase. Anyone who prefers another can switch in **Settings**, **Which AI answers**.
 
 | Option | Cost | How it works |
 | --- | --- | --- |
-| Basic mode | Free | On from the start. Rules written in Habit itself, without internet. |
-| On this device | Free | An open model (Gemma 2 2B, Qwen 2.5 1.5B or Llama 3.2 3B) runs on your graphics card through [WebLLM](https://github.com/mlc-ai/web-llm). A single download of 0.9 to 1.8 GB. Built with Llama. |
-| In the cloud, with a key | Free or paid | Groq, OpenRouter, Google Gemini, OpenAI, Ollama or another compatible service. |
-| Claude | Paid | Anthropic's API, through the official SDK. |
+| Habit AI | Free | On from the start. Gemini (`gemini-helium`, with `gemini-3.5-flash-lite` as a backup) through [Firebase AI Logic](https://firebase.google.com/docs/ai-logic), on the free plan. Under Google's terms, only for people 18 or older. |
+| My own key | Free or paid | Groq, OpenRouter, Google Gemini, Claude (through Anthropic's official SDK), OpenAI, Ollama or another compatible service. |
+| On this computer | Free | PC only. An open model (Gemma 2 2B, Qwen 2.5 1.5B or Llama 3.2 3B) runs on your graphics card through [WebLLM](https://github.com/mlc-ai/web-llm). A single download of 0.9 to 1.8 GB. Built with Llama. |
+| Basic mode | Free | Rules written in Habit itself, without internet. It answers whenever the AI isn't available. |
 
 How it was designed:
 
@@ -77,8 +77,20 @@ How it was designed:
 - **If the AI fails, Habit doesn't stop.** It answers in basic mode and says why.
 - **Serious matters don't go to the model.** Messages that show risk get a fixed answer right away, with the helpline and emergency number for the country the device is in.
 - **Addiction is sensitive data.** A cloud AI only knows about it if you allow it.
+- **You're told first.** On Gemini's free use, Google may use what it receives to improve its services, and the Settings screen says so.
 
-Keys stay only on your device: they aren't in the backup, the account or the code.
+Your own keys stay only on your device: they aren't in the backup, the account or the code.
+
+### Turn on Habit AI in your copy
+
+It uses the same Firebase project as the account (see the section below). You set it up once:
+
+1. In the [Firebase console](https://console.firebase.google.com), open **AI Logic**, click **Get started** and choose **Gemini Developer API**. Follow it to the end. No card needed.
+2. In the [Google Cloud console](https://console.cloud.google.com/security/recaptcha), under **reCAPTCHA**, create a **Website** key with your site's domain (for example `augustoou.github.io`) and without the checkbox challenge. Copy the key.
+3. Back in Firebase, in **App Check**, under the **Apps** tab, open the Web app, choose **reCAPTCHA Enterprise**, paste the key and save.
+4. In [js/config.js](js/config.js), fill in `appId` (it's in the same `firebaseConfig` block) and `recaptchaKey` (the key from step 2).
+
+App Check makes sure only your site spends your project's quota. While `appId` or `recaptchaKey` is empty, Habit AI doesn't show up and Habit uses basic mode.
 
 ## Account and database
 
@@ -115,7 +127,7 @@ Plain JavaScript modules, with no build step. What's in the folder is what goes 
 
 ```
 js/domain       rules and math, no screens: dates, energy, projects, body, sleep, points
-js/ai           the four engines, the prompts, basic mode and the support mode
+js/ai           the AI engines, the prompts, basic mode and the support mode
 js/components   interface pieces, and the WebGL flames (fire.js)
 js/screens      one screen per file
 js/services     account (account.js), database (cloud.js), backup, notifications
@@ -132,20 +144,22 @@ tests           automated tests, open at /tests/
 - Sign-in and the database are called directly through the REST API, without downloading the Firebase SDK. With `emulator: "localhost"` in `js/config.js`, the app talks to the Firebase emulator.
 - The code is written in Portuguese, and the Portuguese text is the translation key. Fixed screen texts are translated automatically, and what the person writes is never changed.
 - Each flame is a shader. A single WebGL context draws them all at 30 frames per second, and stops when they leave the screen.
+- Only Habit AI downloads the Firebase SDK (`js/ai/gemini.js`), and only when it's used. Sign-in and the database go straight to the REST API.
 - The chat with the on-device AI reuses what the model has already read, so it doesn't reread everything at each question.
 
 The tests run in the browser: [in Portuguese](https://augustoou.github.io/Habit/tests/) and [in English](https://augustoou.github.io/Habit/tests/?en).
 
 ## Limits
 
-- The on-device AI needs Chrome or Edge with WebGPU and 2 to 3 GB of free graphics memory. These are small models, and they make mistakes.
+- Habit AI has a free daily limit, shared by everyone who uses the site. When it runs out, Habit answers in basic mode until it resets.
+- The on-computer AI needs Chrome or Edge with WebGPU and 2 to 3 GB of free graphics memory. It doesn't show up on phones, because they don't have the memory. These are small models, and they make mistakes.
 - Scheduled notifications only arrive while Habit is open, even in the background.
 - Body and project forecasts are estimates. Habit doesn't replace a doctor, nutritionist or psychologist.
 
 ## Credits
 
 - [Preact](https://preactjs.com) (MIT) and [htm](https://github.com/developit/htm) (Apache 2.0), in the `vendor` folder.
-- [WebLLM](https://github.com/mlc-ai/web-llm), [Tesseract.js](https://github.com/naptha/tesseract.js), [PDF.js](https://mozilla.github.io/pdf.js/) and the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) (Apache 2.0), loaded from jsDelivr only when they're used.
+- [WebLLM](https://github.com/mlc-ai/web-llm), [Tesseract.js](https://github.com/naptha/tesseract.js), [PDF.js](https://mozilla.github.io/pdf.js/), the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) and the [Firebase SDK](https://github.com/firebase/firebase-js-sdk) (Apache 2.0), loaded from jsDelivr and gstatic only when they're used.
 - [Gabarito](https://github.com/naipefoundry/gabarito) and [Figtree](https://github.com/erikdkennedy/figtree) typefaces (OFL 1.1).
 - Models: [Gemma](https://ai.google.dev/gemma/terms), [Llama 3.2](https://www.llama.com/llama3_2/license/) and [Qwen 2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Apache 2.0).
 - Food values: the Brazilian Food Composition Table (TACO, 4th edition), NEPA/Unicamp, complemented by the USDA.

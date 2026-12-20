@@ -20,7 +20,8 @@ import { Flame } from '../components/Flame.js';
 import { flameTint } from '../components/Streak.js';
 import { Chips, Choices, FileButton, NumberField, Stepper, Text, WeekHours } from '../components/Form.js';
 import { bodyForm, Goal, Person, saveBody, validBody, validWeight } from './Corpo.js';
-import { AI_OPTIONS } from './AjustesIA.js';
+import { aiOptions } from './AjustesIA.js';
+import { habitStatus } from '../ai/index.js';
 import { AccountForm } from './Conta.js';
 
 // Cada etapa tem uma cor e acende uma chama diferente.
@@ -30,7 +31,7 @@ const STEPS = [
   { key: 'areas', color: 'laranja', flame: 2, title: tr('O que você quer acompanhar?'), lead: tr('Marque quantos quiser. O resto fica fora do menu até você precisar. Tarefas do dia já vêm ligadas.'), View: Areas },
   { key: 'corpo', color: 'rosa', flame: 4, title: tr('Um pouco sobre o seu corpo'), lead: tr('É daqui que saem suas metas de água e comida e a data em que você chega ao objetivo.'), View: Body, when: (areas) => !areas || areas.includes('treinos') || areas.includes('comida') },
   { key: 'rotina', color: 'amarelo', flame: 9, title: tr('Como é a sua semana?'), lead: tr('O Habit usa isso para não deixar você marcar mais do que aguenta.'), View: Routine },
-  { key: 'ia', color: 'ciano', flame: 10, title: tr('Quem vai responder você?'), lead: tr('O Habit tem uma conversa para dúvidas, projetos e os dias difíceis. Escolha de onde vem a resposta.'), View: Assistant },
+  { key: 'ia', color: 'ciano', flame: 10, title: tr('Quem vai responder você?'), lead: tr('O Habit tem uma conversa para dúvidas, projetos e os dias difíceis. Escolha de onde vem a resposta.'), View: Assistant, when: () => !habitStatus().ok },
 ];
 
 export default function Inicio({ route }) {
@@ -160,10 +161,14 @@ function Routine({ next, back }) {
   </form>`;
 }
 
+// Só aparece quando a IA do Habit não está disponível. Com ela, a IA já vem ligada e não há o que escolher.
 function Assistant({ next, back }) {
+  const options = aiOptions().filter((o) => o.key !== 'habit');
   const [mode, setMode] = useState('basico');
-  return html`<form class="form" onSubmit=${onSubmit(() => next(mode === 'basico' ? null : ['ajustes', 'ia', mode]))}>
-    <${Choices} value=${mode} onChange=${setMode} options=${AI_OPTIONS} hint="Dá para trocar quando quiser, em Ajustes." />
+  // Nada é salvo: quando o dono ligar a IA do Habit, quem ficou no básico passa para ela sozinho.
+  const done = () => next(mode === 'basico' ? null : ['ajustes', 'ia', mode]);
+  return html`<form class="form" onSubmit=${onSubmit(done)}>
+    <${Choices} value=${mode} onChange=${setMode} options=${options} hint="Dá para trocar quando quiser, em Ajustes." />
     <${Foot} back=${back} label=${mode === 'basico' ? tr('Entrar no Habit') : tr('Entrar e ligar a IA')} />
   </form>`;
 }

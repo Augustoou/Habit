@@ -1,11 +1,12 @@
-// Qual IA responde. Quatro caminhos: regras, modelo no aparelho, serviço com chave (vários grátis) e Claude.
+// Qual IA responde. A IA do Habit já vem ligada. Quem quiser troca pela própria chave (de um serviço ou do Claude),
+// usa sem IA, ou, num computador com placa de vídeo, roda um modelo aberto no próprio aparelho.
 
 import { tr } from '../i18n.js';
 import { html, cls, confirmBox, num, toast, useEffect, useReducer, useState } from '../ui.js';
 import { profile } from '../store.js';
 import { link } from '../router.js';
 import { ageOf } from '../domain/body.js';
-import { aiInfo, aiSettings, chat, saveAi } from '../ai/index.js';
+import { aiInfo, aiSettings, chat, habitStatus, saveAi } from '../ai/index.js';
 import { CLAUDE_MODELS, claudeCheck } from '../ai/claude.js';
 import { checkKey, SERVICES } from '../ai/compat.js';
 import { deleteLocal, gpuInfo, isDownloaded, loadLocal, LOCAL_MODELS, localStatus, onLocalStatus, stopLocal } from '../ai/webllm.js';
@@ -16,42 +17,64 @@ import { Bar } from '../components/Bars.js';
 import { Prose } from '../components/AiText.js';
 import { Chips, Choices, Select, Switch, Text } from '../components/Form.js';
 
-export const AI_OPTIONS = [
-  { key: 'basico', title: tr('Modo básico'), icon: 'alvo', color: 'violeta', text: tr('Grátis e já vem pronto. Responde sobre o seu dia, mas não conversa sobre outros assuntos.') },
-  { key: 'aparelho', title: tr('Neste aparelho'), icon: 'escudo', color: 'verde', text: tr('Grátis. Uma IA aberta roda na sua placa de vídeo, sem conta e sem enviar nada.') },
-  { key: 'servico', title: tr('Na nuvem, com chave'), icon: 'nuvem', color: 'azul', text: tr('Grátis ou paga. Modelos muito maiores, com a chave do serviço que você escolher.') },
-  { key: 'claude', title: 'Claude', icon: 'brilho', color: 'laranja', text: tr('Pago por uso. A IA da Anthropic, para quem tem uma chave de API.') },
+const ALL_OPTIONS = [
+  { key: 'habit', title: tr('IA do Habit'), icon: 'brilho', color: 'ciano', text: tr('Grátis e já vem ligada. Conversa, monta etapas e lê fichas e fotos.') },
+  { key: 'chave', title: tr('Minha própria chave'), icon: 'nuvem', color: 'azul', text: tr('Para quem já tem conta no Claude, Groq, Gemini, OpenRouter ou OpenAI.') },
+  { key: 'aparelho', title: tr('Neste computador'), icon: 'escudo', color: 'verde', text: tr('Uma IA aberta roda na sua placa de vídeo, sem enviar nada. Precisa baixar 1 GB ou mais.') },
+  { key: 'basico', title: tr('Modo básico'), icon: 'alvo', color: 'violeta', text: tr('Sem IA. Respostas prontas sobre o seu dia, mesmo sem internet.') },
 ];
+
+// No celular, o modelo do aparelho passa da memória e o navegador fecha a página. Lá ele nem aparece.
+const PHONE = /android|iphone|ipad|mobile/i.test(navigator.userAgent);
+
+/** As opções que fazem sentido aqui. A IA do Habit some se o site não tiver ela ligada. */
+export const aiOptions = (current) => ALL_OPTIONS.filter((o) => (o.key === 'habit' ? habitStatus().reason !== 'site'
+  : o.key === 'aparelho' ? current === 'aparelho' || (!PHONE && 'gpu' in navigator) : true));
+
+/** servico e claude aparecem juntos, como "Minha própria chave". */
+const choiceOf = (mode) => (mode === 'servico' || mode === 'claude' ? 'chave' : mode);
 
 export default function AjustesIA({ start }) {
   const [, redraw] = useReducer((n) => n + 1, 0);
   const info = aiInfo();
-  const [mode, setMode] = useState(SETUP[start] ? start : info.mode);
+  const options = aiOptions(info.mode);
+  const wanted = choiceOf(start);
+  const [mode, setMode] = useState(options.some((o) => o.key === wanted) ? wanted : choiceOf(info.mode));
   useEffect(() => onLocalStatus(redraw), []);
-  const option = AI_OPTIONS.find((o) => o.key === mode);
-  const active = info.mode === mode;
+  const option = options.find((o) => o.key === mode) || options[0];
+  const active = choiceOf(info.mode) === option.key;
 
   return html`<${Page} title="Qual IA responde" back=${[link('ajustes'), tr('Ajustes')]} icon=${html`<${Tile} color="ciano" icon="conversa" size=${46} />`} side=${html`<${Now} info=${info} option=${option} />`}>
-    <${Choices} value=${mode} onChange=${setMode} options=${AI_OPTIONS} />
-    <${Panel} key=${mode} color=${option.color} title=${option.title} note=${active ? tr('Em uso') : ''}><${SETUP[mode]} active=${active} /><//>
+    <${Choices} value=${option.key} onChange=${setMode} options=${options} />
+    <${Panel} key=${option.key} color=${option.color} title=${option.title} note=${active ? tr('Em uso') : ''}><${SETUP[option.key]} active=${active} start=${start} /><//>
     <${Panel} plain=${true} title="Privacidade">
       <${Switch} label="A IA pode saber dos vícios que estou largando" checked=${aiSettings().shareQuit} onChange=${(shareQuit) => saveAi({ shareQuit })}
-        hint="Vale para IA na nuvem. Desligado, ela nunca recebe esses dados, e o botão de emergência usa as respostas do próprio Habit." />
-      <p class="small mute">As chaves ficam só neste aparelho. Elas não entram no backup nem na sua conta, e vão direto para o serviço que você escolher.</p>
+        hint="Vale para a IA do Habit e para as da nuvem. Desligado, ela nunca recebe esses dados, e o botão de emergência usa as respostas do próprio Habit." />
+      <p class="small mute">As chaves próprias ficam só neste aparelho. Elas não entram no backup nem na sua conta, e vão direto para o serviço que você escolher.</p>
     <//>
   <//>`;
 }
 
 const use = (changes, name) => { saveAi(changes); toast(tr`${name} em uso`); };
 
-// ---------- 1. regras ----------
+// ---------- IA do Habit ----------
+
+function Habit({ active }) {
+  const { ok, reason } = habitStatus();
+  if (!ok && reason === 'idade') return html`<p>A IA do Habit usa o Gemini, do Google, e pelos termos do Google ela é só para maiores de 18 anos. Você pode usar o modo básico ou a sua própria chave.</p>`;
+  return html`<p>Já vem ligada e não precisa de conta nem de chave. Ela conversa sobre qualquer assunto, divide projetos em etapas, lê fichas, PDFs e fotos de prato, e comenta seus resultados.</p>
+    <p class="small mute">É o Gemini, do Google, pelo Firebase deste site. O uso grátis tem um limite por dia, dividido entre quem usa o site. Se ele acabar, o Habit responde no modo básico até liberar.</p>
+    ${!active && html`<div><button class="btn" onClick=${() => use({ mode: 'habit' }, tr('IA do Habit'))}>Usar a IA do Habit</button></div>`}`;
+}
+
+// ---------- modo básico ----------
 
 function Basic({ active }) {
   return html`<p>Entende frases como "bebi 500 ml", "almocei arroz, feijão e frango" e "marcar dentista amanhã às 14h por 1h". Também diz o que fazer agora e quando cada projeto termina. Funciona sem internet.</p>
     ${!active && html`<div><button class="btn" onClick=${() => use({ mode: 'basico' }, tr('Modo básico'))}>Usar o modo básico</button></div>`}`;
 }
 
-// ---------- 2. no aparelho ----------
+// ---------- no computador ----------
 
 function Device({ active }) {
   const settings = aiSettings();
@@ -78,14 +101,14 @@ function Device({ active }) {
     if (!await confirmBox({ title: tr`Apagar ${model.name}?`, text: tr`Libera ${num(model.size, 1)} GB. Para usar de novo, será preciso baixar outra vez.`, confirm: tr('Apagar modelo') })) return;
     await deleteLocal(pick).catch(() => {});
     setSaved((s) => ({ ...s, [pick]: false }));
-    if (using) saveAi({ mode: 'basico' });
+    if (using) saveAi({ mode: 'habit' });
     toast(tr('Modelo apagado'));
   };
 
   if (!gpu) return html`<div class="row"><span class="spin"></span><span>Vendo se a sua placa de vídeo aguenta</span></div>`;
-  if (!gpu.ok) return html`<p>${gpu.reason}</p><p>Nesse caso, a opção na nuvem com chave grátis é a melhor.</p>`;
+  if (!gpu.ok) return html`<p>${gpu.reason}</p><p>Nesse caso, use a IA do Habit.</p>`;
   return html`
-    ${gpu.phone && html`<p class="note">Em celular a memória costuma não dar conta. Se o navegador fechar sozinho, use a opção na nuvem.</p>`}
+    ${gpu.phone && html`<p class="note">Em celular a memória costuma não dar conta. Se o navegador fechar sozinho, use a IA do Habit.</p>`}
     <${Models} label="Modelo" value=${pick} onChange=${(id) => !busy && setPick(id)}
       rows=${LOCAL_MODELS.map((m) => [m.id, m.name, `${m.hint}${m.id === 'llama' ? '. Built with Llama' : ''}`, `${num(m.size, 1)} GB`])} />
     ${loading ? html`<div class="stack-s" role="status">
@@ -107,11 +130,22 @@ const Models = ({ label, rows, value, onChange }) => html`<div class="models" ro
   </button>`)}
 </div>`;
 
-// ---------- 3. serviço com chave ----------
+// ---------- chave própria ----------
 
-function Cloud({ active }) {
+/** Serviços na ordem em que aparecem: primeiro os grátis, depois o Claude e os pagos. */
+const KEYS = [...['groq', 'gemini', 'openrouter'].map((id) => [id, tr`${SERVICES[id].name}, grátis`]), ['claude', 'Claude'], ...['openai', 'ollama', 'outro'].map((id) => [id, SERVICES[id].name])];
+
+function OwnKey({ start }) {
   const settings = aiSettings();
-  const [service, setService] = useState(settings.service);
+  const info = aiInfo();
+  const [pick, setPick] = useState(start === 'claude' || (start !== 'servico' && settings.mode === 'claude') ? 'claude' : settings.service);
+  return html`<p>Use a sua própria conta. As mensagens vão direto para o serviço escolhido, com o limite e o preço dele.</p>
+    <${Chips} label="Serviço" value=${pick} onChange=${setPick} options=${KEYS} />
+    ${pick === 'claude' ? html`<${Claude} key="claude" active=${info.mode === 'claude'} />` : html`<${Cloud} key=${pick} service=${pick} active=${info.mode === 'servico'} />`}`;
+}
+
+function Cloud({ active, service }) {
+  const settings = aiSettings();
   const info = SERVICES[service];
   const [key, setKey] = useState(settings.keys[service] || '');
   const [url, setUrl] = useState(settings.customUrl);
@@ -121,7 +155,6 @@ function Cloud({ active }) {
   const age = ageOf(profile());
   const blocked = service === 'gemini' && age != null && age < 18;
 
-  const change = (next) => { setService(next); setKey(aiSettings().keys[next] || ''); setModels(null); setState(null); };
   const check = async (event) => {
     event?.preventDefault();
     setState('conferindo');
@@ -138,14 +171,13 @@ function Cloud({ active }) {
   const forget = () => {
     const now = aiSettings();
     const { [service]: _, ...keys } = now.keys;
-    saveAi({ keys, ...(using && { mode: 'basico' }) });
+    saveAi({ keys, ...(using && { mode: 'habit' }) });
     setKey(''); setModels(null);
     toast(tr('Chave apagada deste aparelho'));
   };
   const model = settings.models[service] || '';
 
   return html`
-    <${Chips} label="Serviço" value=${service} onChange=${change} options=${Object.entries(SERVICES).map(([id, s]) => [id, s.free ? tr`${s.name}, grátis` : s.name])} />
     <p>${info.about}</p>
     ${blocked ? html`<p class="note">Pelos termos do Google, menores de 18 anos não podem usar a API do Gemini. Groq e OpenRouter também têm plano grátis.</p>` : html`<form class="stack" onSubmit=${check}>
       ${service === 'outro' && html`<${Text} label="Endereço da API" value=${url} onChange=${setUrl} placeholder="https://exemplo.com/v1" inputmode="url" />`}
@@ -161,7 +193,7 @@ function Cloud({ active }) {
     : html`<p class="small">Modelo em uso: <b>${model}</b>. <button class="textbtn" onClick=${check}>Ver outros modelos</button></p>`)}`;
 }
 
-// ---------- 4. Claude ----------
+// ---------- Claude ----------
 
 /** Custo aproximado de uma mensagem com o resumo do dia junto: 3 mil tokens lidos e mil escritos. */
 const perMessage = ([input, output]) => (3000 * input + 1000 * output) / 1e6;
@@ -183,7 +215,7 @@ function Claude({ active }) {
   };
   const forget = () => {
     const { claude: _, ...keys } = aiSettings().keys;
-    saveAi({ keys, ...(active && { mode: 'basico' }) });
+    saveAi({ keys, ...(active && { mode: 'habit' }) });
     setKey('');
     toast(tr('Chave apagada deste aparelho'));
   };
@@ -201,21 +233,22 @@ function Claude({ active }) {
     <p class="small mute">O valor é uma estimativa por mensagem comum, pela tabela da Anthropic. Ler foto ou PDF custa mais. Se o filtro de segurança de um modelo recusar um pedido por engano, a Anthropic repassa a outro modelo Claude, com o preço dele.</p>`;
 }
 
-const SETUP = { basico: Basic, aparelho: Device, servico: Cloud, claude: Claude };
+const SETUP = { habit: Habit, chave: OwnKey, aparelho: Device, basico: Basic };
 
 // ---------- coluna do lado ----------
 
-const ALL = ['basico', 'aparelho', 'servico', 'claude'];
+const ALL = ['habit', 'chave', 'aparelho', 'basico'];
 const CAN = [
   [tr('Responde sobre o seu dia'), ALL],
   [tr('Divide o projeto em etapas'), ALL, { basico: tr('com roteiros prontos') }],
   [tr('Lê ficha de treino impressa'), ALL],
-  [tr('Conversa sobre qualquer assunto'), ['aparelho', 'servico', 'claude']],
-  [tr('Comenta seu corpo e sua semana'), ['aparelho', 'servico', 'claude']],
-  [tr('Lê ficha à mão e prato por foto'), ['servico', 'claude'], { servico: tr('se o modelo enxergar imagens') }],
+  [tr('Conversa sobre qualquer assunto'), ['habit', 'chave', 'aparelho']],
+  [tr('Comenta seu corpo e sua semana'), ['habit', 'chave', 'aparelho']],
+  [tr('Lê ficha à mão e prato por foto'), ['habit', 'chave'], { chave: tr('se o modelo enxergar imagens') }],
   [tr('Funciona sem internet'), ['basico', 'aparelho'], { aparelho: tr('depois de baixado') }],
 ];
 const WHERE = {
+  habit: tr('O que você escreve e o resumo do seu dia vão para o Gemini, do Google. No uso grátis, o Google pode usar esses dados para melhorar os serviços dele.'),
   basico: tr('O que você escreve não vai para nenhuma IA de fora.'),
   aparelho: tr('A IA roda aqui, e o que você escreve não vai para nenhuma IA de fora.'),
   servico: tr('O que você escreve e o resumo do seu dia vão para o serviço escolhido.'),

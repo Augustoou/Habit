@@ -46,11 +46,13 @@ test('juntar: arquivo estranho não entra no banco', () => {
 // ---------- conta ----------
 test('conta: a configuração vale colada de qualquer jeito', () => {
   const block = 'const firebaseConfig = {\n  apiKey: "AIza-1",\n  authDomain: "x.firebaseapp.com",\n  projectId: "x-1"\n};';
-  const found = { apiKey: 'AIza-1', projectId: 'x-1', emulator: '' };
+  const found = { apiKey: 'AIza-1', projectId: 'x-1', appId: '', recaptchaKey: '', emulator: '' };
   equal(readConfig(block), found);
   equal(readConfig(`// apiKey: "exemplo"\nimport { initializeApp } from "firebase/app";\n${block}\nconst app = initializeApp(firebaseConfig);`), found);
   equal(readConfig('{"apiKey":"AIza-1","projectId":"x-1"}'), found);
-  equal(readConfig('const firebaseConfig = {\n  apiKey: "",\n  projectId: "",\n};'), { apiKey: '', projectId: '', emulator: '' });
+  equal(readConfig('const firebaseConfig = {\n  apiKey: "",\n  projectId: "",\n};'), { apiKey: '', projectId: '', appId: '', recaptchaKey: '', emulator: '' });
+  // O bloco inteiro do console, com o appId, mais a chave do reCAPTCHA: liga a IA do Habit.
+  equal(readConfig(block.replace('};', '  appId: "1:2:web:3",\n  recaptchaKey: "6Labc"\n};')), { ...found, appId: '1:2:web:3', recaptchaKey: '6Labc' });
 });
 test('conta: o nome do documento não deixa um registro cair na pasta de outra pessoa', () => {
   const name = docName('eu', 'registros', 'tasks.../../outro/registros/x');

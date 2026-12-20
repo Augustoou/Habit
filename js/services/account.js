@@ -7,7 +7,7 @@ import { device, saveDevice } from '../store.js';
 /** Acha o projeto no que estiver em config.js: só o bloco do Firebase ou o código inteiro que o console mostra. */
 export function readConfig(text) {
   const code = text.replace(/^\s*\/\/.*$/gm, '');
-  return Object.fromEntries(['apiKey', 'projectId', 'emulator'].map((name) => [name, code.match(new RegExp(`\\b${name}["']?\\s*:\\s*["'\`]([^"'\`]+)`))?.[1].trim() || '']));
+  return Object.fromEntries(['apiKey', 'projectId', 'appId', 'recaptchaKey', 'emulator'].map((name) => [name, code.match(new RegExp(`\\b${name}["']?\\s*:\\s*["'\`]([^"'\`]+)`))?.[1].trim() || '']));
 }
 
 // Lido como texto, e não importado, para um erro ao colar não impedir o site de abrir.
