@@ -114,7 +114,7 @@ function DayBar({ energy, points, onOpen }) {
   ].filter(Boolean);
   return html`<${Meter} color="violeta" label="Progresso do dia" value=${percent} unit="%" title=${status} text=${points ? tr`${num(points)} pontos até agora` : tr('Cada tarefa feita pinta um pedaço da barra')}
     tag=${html`<p class=${cls('tag', over && 'is-solid')} data-c=${over ? 'vermelho' : null}>${room}</p>`}>
-    <${SegBar} height=${46} label=${tr`${percent}% do dia cumprido. ${room}.`} free=${free} limit=${over ? capacity / planned : null} parts=${list.map((o) => ({
+    <${SegBar} height=${30} label=${tr`${percent}% do dia cumprido. ${room}.`} free=${free} limit=${over ? capacity / planned : null} parts=${list.map((o) => ({
     key: o.key, size: costOf(o.minutes, o.effort), fill: o.ratio, color: o.color, text: o.title, onClick: () => onOpen(o),
     title: tr`${o.title}, ${duration(o.minutes)}, esforço ${EFFORTS[o.effort].label.toLowerCase()}${o.done ? tr(', feito') : ''}`,
   }))} />

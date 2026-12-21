@@ -1,72 +1,89 @@
-/* Habit: cada parte da vida tem uma cor, e ela é a mesma no menu, nas barras e nos botões.
+/* Habit: fundo neutro, cartões brancos de contorno fino e um roxo para as ações.
+   Cada parte da vida tem uma cor, que aparece nos ícones, nas barras e nas etiquetas.
    Um bloco escolhe a cor com data-c="verde" e tudo dentro dele se pinta sozinho. */
 
 @font-face {
-  font-family: 'Gabarito';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/gabarito@5.3.1/files/gabarito-latin-wght-normal.woff2') format('woff2');
-  font-weight: 400 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Figtree';
-  src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/figtree@5.3.1/files/figtree-latin-wght-normal.woff2') format('woff2');
-  font-weight: 300 900;
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5.3.1/files/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 
 :root {
-  --text: 'Figtree', system-ui, 'Segoe UI', sans-serif;
-  --display: 'Gabarito', 'Figtree', system-ui, sans-serif;
+  --text: 'Geist', system-ui, 'Segoe UI', sans-serif;
+  --display: var(--text);
 
-  --paper: #ffffff;   /* painel principal, cartões e campos */
-  --ink: #221d38;
-  --mute: #676280;
-  --line: #e6e3ef;
-  --soft: #f4f2f9;    /* fundo neutro de blocos sem cor */
-  --deep: #1b1431;    /* com o que a cor se mistura para virar texto */
-  --shade: 34 22 74;  /* sombra, em rgb */
-  --ash: #d3cee2;     /* chama apagada */
+  --ground: #f6f7f9;  /* fundo da página */
+  --paper: #ffffff;   /* cartões e campos */
+  --raised: #ffffff;  /* o que sobe de um fundo cinza: botão escolhido, bolinha do interruptor */
+  --rail: #fcfcfd;    /* menu do computador */
+  --ink: #101828;
+  --ink-2: #344054;   /* texto do menu e dos botões claros */
+  --mute: #667085;
+  --line: #e4e7ec;    /* contorno de cartão */
+  --line-2: #eaecf0;  /* divisão dentro de um cartão */
+  --frame: #d0d5dd;   /* contorno de campo e de botão claro */
+  --soft: #f2f4f7;    /* trilho das barras e fundo de controles */
+  --deep: #101828;    /* com o que a cor se mistura para virar texto */
+  --shade: 16 24 40;  /* sombra, em rgb */
+  --ash: #d0d5dd;     /* chama apagada */
+
+  --accent: #5b3df5;
+  --accent-hover: #4a2ee0;
+  --accent-soft: #eeebff;
+  --accent-text: #4325d6;
 
   --touch: 44px;
-  --r-panel: 20px;
-  --r-card: 14px;
-  --r-field: 11px;
+  --r-panel: 12px;
+  --r-card: 10px;
+  --r-field: 8px;
   --gap: 20px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   color-scheme: light;
 }
 :root[data-theme='escuro'] {
-  --paper: #1b1827; --ink: #f2f0fa; --mute: #a5a0bd; --line: #353048; --soft: #262236; --deep: #ffffff; --shade: 0 0 0; --ash: #463f60;
+  --ground: #0e1014; --paper: #161a20; --raised: #272c35; --rail: #121418;
+  --ink: #f2f4f7; --ink-2: #d0d5dd; --mute: #98a2b3;
+  --line: #262b33; --line-2: #20252c; --frame: #363c47; --soft: #1f242b;
+  --deep: #ffffff; --shade: 0 0 0; --ash: #3a404b;
+  --accent: #6e56ff; --accent-hover: #8370ff; --accent-soft: #241f42; --accent-text: #c4b9ff;
   color-scheme: dark;
 }
 
-/* c: cor viva (barras, ícones). b: fundo de botão. on: texto por cima. */
-[data-c='violeta'] { --c: #7551ff; --b: #6541f5; --on: #fff; }
-[data-c='azul'] { --c: #2383ff; --b: #1b6fee; --on: #fff; }
-[data-c='ciano'] { --c: #06b4d6; --b: #06b4d6; --on: #002a33; }
-[data-c='verde'] { --c: #14b85f; --b: #14b85f; --on: #00290f; }
-[data-c='amarelo'] { --c: #f2a600; --b: #f9b208; --on: #3a2900; }
-[data-c='laranja'] { --c: #ff7a1f; --b: #ff8530; --on: #381400; }
-[data-c='vermelho'] { --c: #f7453d; --b: #e12d2a; --on: #fff; }
-[data-c='rosa'] { --c: #fa4c9c; --b: #d92d84; --on: #fff; }
-[data-c='indigo'] { --c: #4b43c6; --b: #3f37a8; --on: #fff; }
-[data-c='cinza'] { --c: #8b88a1; --b: #64607b; --on: #fff; }
+/* c: cor viva (ícones, barras). b: fundo cheio. on: texto por cima dele. */
+[data-c='violeta'] { --c: #6d4aff; --b: #5b3df5; --on: #fff; }
+[data-c='azul'] { --c: #2e7cf6; --b: #1f63d8; --on: #fff; }
+[data-c='ciano'] { --c: #0ea5e9; --b: #0379b4; --on: #fff; }
+[data-c='verde'] { --c: #16a34a; --b: #15803d; --on: #fff; }
+[data-c='amarelo'] { --c: #f5a30b; --b: #f5a30b; --on: #3a2600; }
+[data-c='laranja'] { --c: #f2621a; --b: #c4420c; --on: #fff; }
+[data-c='vermelho'] { --c: #e5484d; --b: #cf2a2f; --on: #fff; }
+[data-c='rosa'] { --c: #e0367f; --b: #c11574; --on: #fff; }
+[data-c='indigo'] { --c: #4f46e5; --b: #4338ca; --on: #fff; }
+[data-c='cinza'] { --c: #7a8397; --b: #475467; --on: #fff; }
+/* No escuro, as cores fechadas clareiam um pouco para o ícone não sumir. */
+:root[data-theme='escuro'] [data-c='violeta'] { --c: #8b73ff; }
+:root[data-theme='escuro'] [data-c='azul'] { --c: #4c8dff; }
+:root[data-theme='escuro'] [data-c='indigo'] { --c: #7f78f5; }
+:root[data-theme='escuro'] [data-c='vermelho'] { --c: #f06569; }
+:root[data-theme='escuro'] [data-c='rosa'] { --c: #f0559a; }
+:root[data-theme='escuro'] [data-c='cinza'] { --c: #98a2b3; }
 [data-c] {
-  --tint: color-mix(in oklab, var(--c) 11%, var(--paper));
-  --tint-2: color-mix(in oklab, var(--c) 20%, var(--paper));
-  --edge: color-mix(in oklab, var(--c) 32%, var(--paper));
-  --text-c: color-mix(in oklab, var(--c) 52%, var(--deep));
+  --tint: color-mix(in oklab, var(--c) 7%, var(--paper));
+  --tint-2: color-mix(in oklab, var(--c) 14%, var(--paper));
+  --edge: color-mix(in oklab, var(--c) 34%, var(--paper));
+  --text-c: color-mix(in oklab, var(--c) 55%, var(--deep));
 }
 :root[data-theme='escuro'] [data-c] {
-  --tint: color-mix(in oklab, var(--c) 15%, var(--paper));
-  --tint-2: color-mix(in oklab, var(--c) 28%, var(--paper));
+  --tint: color-mix(in oklab, var(--c) 10%, var(--paper));
+  --tint-2: color-mix(in oklab, var(--c) 20%, var(--paper));
   --edge: color-mix(in oklab, var(--c) 42%, var(--paper));
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--paper); }
-body { margin: 0; color: var(--ink); font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; background: var(--ground); }
+body { margin: 0; color: var(--ink); background: var(--ground); font: 400 15px/1.5 var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
@@ -74,25 +91,25 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 a { color: inherit; }
 img, video, iframe { display: block; max-width: 100%; }
 .icon { flex: none; display: block; }
-:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
 /* ---------- tipografia ---------- */
-.title { font: 700 clamp(26px, 2.5vw, 34px)/1.12 var(--display); letter-spacing: -0.012em; text-wrap: balance; overflow-wrap: anywhere; }
-.h2 { font: 700 20px/1.2 var(--display); letter-spacing: -0.005em; }
-.h3 { font: 600 16px/1.3 var(--text); }
-.huge { font: 800 clamp(56px, 6vw, 80px)/0.95 var(--display); letter-spacing: -0.02em; }
-.big { font: 800 clamp(34px, 3.2vw, 44px)/1 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
-.mid { font: 700 20px/1.15 var(--display); }
-.lead { font-size: 17px; line-height: 1.5; }
-.small { font-size: 14px; line-height: 1.45; }
+.title { font: 600 clamp(23px, 2.1vw, 28px)/1.2 var(--display); letter-spacing: -0.022em; text-wrap: balance; overflow-wrap: anywhere; }
+.h2 { font: 600 16px/1.3 var(--display); letter-spacing: -0.012em; }
+.h3 { font: 600 15px/1.35 var(--text); }
+.huge { font: 600 clamp(40px, 4vw, 52px)/1 var(--display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.big { font: 600 clamp(24px, 2.2vw, 30px)/1.1 var(--display); letter-spacing: -0.028em; text-wrap: balance; }
+.mid { font: 600 18px/1.2 var(--display); letter-spacing: -0.015em; }
+.lead { font-size: 16px; line-height: 1.55; }
+.small { font-size: 13.5px; line-height: 1.45; }
 .mute { color: var(--mute); }
-.strong { font-weight: 650; }
+.strong { font-weight: 600; }
 .ink-c { color: var(--text-c); }
 .measure { max-width: 62ch; }
 .nowrap { white-space: nowrap; }
 .tabular { font-variant-numeric: tabular-nums; }
-p a, .hint a, .small a { color: var(--text-c); font-weight: 600; text-underline-offset: 3px; text-decoration-color: var(--edge); text-decoration-thickness: 2px; }
+p a, .hint a, .small a { color: var(--accent-text); font-weight: 500; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--accent-text) 35%, transparent); text-decoration-thickness: 1px; }
 p a:hover, .hint a:hover, .small a:hover { text-decoration-color: currentColor; }
 
 /* ---------- arranjos simples ---------- */

@@ -2,7 +2,7 @@
 
 import { tr } from '../i18n.js';
 import { html, cls, useEffect, useRef, useState } from '../ui.js';
-import { link } from '../router.js';
+import { link, readRoute } from '../router.js';
 import { db, profile, shown } from '../store.js';
 import { PLACES } from '../colors.js';
 import { today } from '../domain/dates.js';
@@ -13,9 +13,13 @@ import { Sheet } from './Sheet.js';
 import { Tile } from './Panel.js';
 import { drink } from './Care.js';
 
-const MAIN = ['hoje', 'treinos', 'projetos', 'foguinhos'];
-const CARE = ['comida', 'sono', 'corpo', 'semana'];
-const TOOLS = ['conversa', 'ajustes'];
+/** As telas em três grupos, na mesma ordem no menu do computador e na barra do celular. */
+const GROUPS = [
+  { key: 'dia', label: tr('Seu dia'), icon: 'hoje', places: ['hoje', 'semana'] },
+  { key: 'saude', label: tr('Saúde'), icon: 'saude', places: ['treinos', 'comida', 'sono', 'corpo'] },
+  { key: 'metas', label: tr('Metas'), icon: 'projetos', places: ['projetos', 'foguinhos'] },
+];
+const groupOf = (place) => GROUPS.find((g) => g.places.includes(place === 'treinar' ? 'treinos' : place));
 
 /** A marca: um H feito de barras de progresso, com a da direita acesa. */
 export const Brand = ({ size = 34 }) => html`<svg class="brand-mark" width=${size} height=${size} viewBox="0 0 48 48" role="img" aria-label="Habit">
@@ -26,7 +30,7 @@ export const Brand = ({ size = 34 }) => html`<svg class="brand-mark" width=${siz
 </svg>`;
 
 const Place = ({ name, current, badge, onClick }) => html`<a class="nav" data-c=${PLACES[name].color} href=${link(name)} title=${PLACES[name].label} aria-current=${current === name ? 'page' : null} onClick=${onClick}>
-  <${Tile} icon=${name} /><span class="grow">${PLACES[name].label}</span>${badge > 0 && html`<span class="badge" aria-label=${tr`${badge} por fazer`}>${badge}</span>`}
+  <${Icon} name=${name} size=${18} /><span class="grow">${PLACES[name].label}</span>${badge > 0 && html`<span class="badge" aria-label=${tr`${badge} por fazer`}>${badge}</span>`}
 </a>`;
 
 export function Rail({ current, id }) {
@@ -34,20 +38,25 @@ export function Rail({ current, id }) {
   const left = occurrences(today(), db()).filter((o) => !o.done).length;
   const projects = shown('projetos') ? db().projects.filter((p) => p.status === 'ativo').slice(0, 7) : [];
   return html`<nav class="rail" aria-label="Principal">
-    <a class="brand" href=${link('hoje')}><${Brand} /><span>Habit</span></a>
-    <div class="rail-links">${MAIN.filter(shown).map((name) => html`<${Place} key=${name} name=${name} current=${id ? null : current} badge=${name === 'hoje' ? left : 0} />`)}</div>
-    ${projects.length > 0 && html`<div class="rail-links">
-      <div class="rail-title" data-c="azul"><span>Seus projetos</span><a class="iconbtn" href=${link('projetos', 'novo')} aria-label="Novo projeto"><${Icon} name="novo" size=${18} /></a></div>
+    <a class="brand" href=${link('hoje')}><${Brand} size=${28} /><span>Habit</span></a>
+    ${GROUPS.map((group) => {
+    const places = group.places.filter(shown);
+    return places.length > 0 && html`<div class="rail-links" key=${group.key} role="group" aria-labelledby=${`menu-${group.key}`}>
+      <div class="rail-title" id=${`menu-${group.key}`}>${group.label}</div>
+      ${places.map((name) => html`<${Place} key=${name} name=${name} current=${id ? null : current} badge=${name === 'hoje' ? left : 0} />`)}
+    </div>`;
+  })}
+    ${projects.length > 0 && html`<div class="rail-links rail-projects">
+      <div class="rail-title"><span>Seus projetos</span><a class="iconbtn" href=${link('projetos', 'novo')} aria-label="Novo projeto"><${Icon} name="novo" size=${16} /></a></div>
       ${projects.map((p) => html`<a class="nav" key=${p.id} data-c=${p.color || 'azul'} href=${link('projetos', p.id)} title=${p.name} aria-current=${current === 'projetos' && id === p.id ? 'page' : null}>
-        <${Tile} letter=${p.name} /><span class="grow">${p.name}</span><span class="percent">${projectStatus(p, db()).percent}%</span>
+        <i class="pip"></i><span class="grow">${p.name}</span><span class="percent">${projectStatus(p, db()).percent}%</span>
       </a>`)}
     </div>`}
-    <div class="rail-links">${CARE.filter(shown).map((name) => html`<${Place} key=${name} name=${name} current=${current} />`)}</div>
     <div class="rail-links rail-end">
       <${Place} name="conversa" current=${current} />
       <a class="nav" data-c="cinza" href=${link('ajustes')} title="Ajustes" aria-current=${current === 'ajustes' ? 'page' : null}>
-        ${me.name ? html`<${Tile} class="avatar" color="violeta" letter=${me.name} />` : html`<${Tile} icon="ajustes" />`}<span class="grow">${me.name || tr('Ajustes')}</span>
-        ${me.name && html`<span class="percent"><${Icon} name="ajustes" size=${18} /></span>`}
+        ${me.name ? html`<${Tile} class="avatar" letter=${me.name} size=${22} />` : html`<${Icon} name="ajustes" size=${18} />`}<span class="grow">${me.name || tr('Ajustes')}</span>
+        ${me.name && html`<span class="percent">${tr('Ajustes')}</span>`}
       </a>
     </div>
   </nav>`;
@@ -77,24 +86,53 @@ function AddSheet({ onClose }) {
   <//>`;
 }
 
+/**
+ * A barra do celular: um botão por grupo, o + no meio e a conversa com a IA.
+ * Saúde e Metas abrem a primeira tela do grupo; as outras ficam nas abas do topo da tela.
+ */
 export function Dock({ current }) {
-  const [open, setOpen] = useState('');
-  const close = () => setOpen('');
-  const all = [...MAIN, ...CARE].filter(shown);
-  // Cabem três telas na barra: Hoje e as duas principais entre as que a pessoa usa.
-  const picks = ['hoje', 'treinos', 'foguinhos', 'projetos', 'comida', 'sono', 'semana'].filter((n) => all.includes(n)).slice(0, 3);
-  const rest = [...all, ...TOOLS].filter((name) => !picks.includes(name));
-  const tab = (name) => html`<a key=${name} data-c=${PLACES[name].color} href=${link(name)} aria-current=${current === name ? 'page' : null}><${Tile} icon=${name} size=${30} /><span>${PLACES[name].label}</span></a>`;
+  const [open, setOpen] = useState(false);
+  const here = groupOf(current);
+  const tabs = [
+    ...GROUPS.map((group) => {
+      const places = group.places.filter(shown);
+      if (!places.length) return null;
+      const to = here === group && places.includes(current) ? current : places[0];
+      return { key: group.key, href: link(to), icon: group.icon, label: group.key === 'dia' ? PLACES.hoje.label : group.label, on: here === group };
+    }),
+    { key: 'conversa', href: link('conversa'), icon: 'conversa', label: tr('IA'), on: current === 'conversa' },
+  ].filter(Boolean);
+  // Quem não usa Saúde ou Metas ganha os Ajustes (e a Semana) no lugar, para o + continuar no meio.
+  const fill = ['ajustes', 'semana'].slice(0, Math.max(0, 4 - tabs.length));
+  tabs.splice(tabs.length - 1, 0, ...fill.map((name) => ({ key: name, href: link(name), icon: name, label: PLACES[name].label, on: current === name })));
+  if (fill.includes('semana')) tabs[0].on = current === 'hoje';
+  const tab = (t) => html`<a key=${t.key} href=${t.href} aria-current=${t.on ? 'page' : null}><${Icon} name=${t.icon} size=${22} /><span>${t.label}</span></a>`;
+  const middle = Math.ceil(tabs.length / 2);
   return html`<nav class="dock" aria-label="Principal">
-    ${picks.slice(0, 2).map(tab)}
-    <button type="button" class="dock-add" data-c="violeta" aria-label="Adicionar" onClick=${() => setOpen('add')}><${Tile} icon="novo" size=${48} /></button>
-    ${picks.slice(2).map(tab)}
-    <button type="button" data-c="cinza" aria-expanded=${String(open === 'more')} aria-current=${rest.includes(current) ? 'page' : null} onClick=${() => setOpen('more')}><${Tile} icon="mais" size=${30} /><span>Mais</span></button>
-    ${open === 'add' && html`<${AddSheet} onClose=${close} />`}
-    ${open === 'more' && html`<${Sheet} title="Mais" onClose=${close}>
-      <div class="more">${rest.map((name) => html`<a key=${name} data-c=${PLACES[name].color} href=${link(name)} aria-current=${current === name ? 'page' : null} onClick=${close}><${Tile} icon=${name} size=${34} /><span>${PLACES[name].label}</span></a>`)}</div>
-    <//>`}
+    ${tabs.slice(0, middle).map(tab)}
+    <button type="button" class="dock-add" aria-label="Adicionar" onClick=${() => setOpen(true)}><span><${Icon} name="novo" size=${24} /></span></button>
+    ${tabs.slice(middle).map(tab)}
+    ${open && html`<${AddSheet} onClose=${() => setOpen(false)} />`}
   </nav>`;
+}
+
+/** No celular, as outras telas do mesmo grupo, em abas no topo. */
+function GroupTabs() {
+  const { name, id } = readRoute();
+  const group = groupOf(name);
+  const places = group ? group.places.filter(shown) : [];
+  if (id || places.length < 2) return null;
+  return html`<nav class="group-tabs" aria-label=${group.label}>
+    ${places.map((place) => html`<a key=${place} href=${link(place)} aria-current=${place === name ? 'page' : null}>${PLACES[place].label}</a>`)}
+  </nav>`;
+}
+
+/** No celular, o atalho para os Ajustes fica no canto do topo, com a inicial da pessoa. */
+function Me() {
+  const { name, id } = readRoute();
+  if (id || name === 'ajustes') return null;
+  const me = profile();
+  return html`<a class="me" href=${link('ajustes')} aria-label="Ajustes">${me.name ? me.name.trim().slice(0, 1).toUpperCase() : html`<${Icon} name="ajustes" size=${20} />`}</a>`;
 }
 
 /** Setas para andar no tempo. `now` é o link de volta para hoje, quando a tela está em outro dia. */
@@ -124,12 +162,14 @@ function Side({ children }) {
  */
 export function Page({ title, lead, icon, color, back, actions, side, children, class: extra }) {
   return html`<main class=${cls('page', side && 'two', extra)} id="conteudo" tabindex="-1" data-c=${color}>
+    <${GroupTabs} />
     <header class="page-head">
       ${back && html`<a class="back textbtn" href=${back[0]}><${Icon} name="voltar" size=${18} />${back[1]}</a>`}
       <div class="page-title">
         ${icon}
         <div class="grow"><h1 class="title">${title}</h1>${lead && html`<p class="mute">${lead}</p>`}</div>
         ${actions && html`<div class="row page-actions">${actions}</div>`}
+        ${!back && html`<${Me} />`}
       </div>
     </header>
     <div class="col">${children}</div>

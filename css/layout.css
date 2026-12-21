@@ -1,78 +1,98 @@
 /* A moldura: menu ao lado no computador, barra embaixo no celular. */
 
-.app { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100dvh; }
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
 .skip { position: fixed; z-index: 50; top: 10px; left: 10px; transform: translateY(-80px); }
 .skip:focus { transform: none; }
 
 /* ---------- menu do computador ---------- */
-.rail { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 20px; padding: 18px 12px 12px; background: var(--soft); overflow-y: auto; scrollbar-width: thin; }
-.brand { display: flex; align-items: center; gap: 9px; padding: 0 8px; text-decoration: none; font: 800 25px/1 var(--display); letter-spacing: -0.02em; }
+.rail { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 18px 12px 12px; background: var(--rail); border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: thin; }
+.brand { display: flex; align-items: center; gap: 9px; padding: 0 8px 4px; text-decoration: none; font: 700 17px/1 var(--display); letter-spacing: -0.02em; }
 .brand-mark { display: block; flex: none; }
-.rail-links { display: grid; gap: 2px; }
-.rail-title { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 2px 0 9px; font-size: 14px; font-weight: 650; color: var(--mute); }
-.rail-title .iconbtn { width: 32px; height: 32px; }
-.nav { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 6px 10px 6px 8px; border-radius: 12px; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background 0.14s; }
-.nav:hover { background: color-mix(in oklab, var(--c) 10%, transparent); }
-.nav[aria-current='page'] { background: var(--tint-2); color: var(--text-c); font-weight: 700; }
+.rail-links { display: grid; gap: 1px; }
+.rail-title { display: flex; align-items: center; justify-content: space-between; min-height: 24px; padding: 0 2px 4px 10px; font-size: 12px; font-weight: 500; color: var(--mute); }
+.rail-title .iconbtn { width: 24px; height: 24px; border-radius: 6px; }
+.nav { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border-radius: 7px; font-size: 14px; font-weight: 500; color: var(--ink-2); line-height: 1.2; text-decoration: none; transition: background 0.12s, color 0.12s; }
+.nav > .icon { color: var(--c); }
+.nav:hover { background: var(--soft); color: var(--ink); }
+.nav[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .nav > .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav .badge { min-width: 24px; padding: 3px 7px; border-radius: 99px; background: #d92d84; color: #fff; font: 700 13px/1.2 var(--text); text-align: center; }
-.nav .percent { font-size: 14px; color: var(--mute); font-variant-numeric: tabular-nums; }
-.rail-end { margin-top: auto; }
+.nav .badge { min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--soft); color: var(--ink-2); font: 500 12px/1.45 var(--text); text-align: center; font-variant-numeric: tabular-nums; }
+.nav[aria-current='page'] .badge { background: var(--paper); color: var(--accent-text); }
+.nav .percent { font-size: 12px; font-weight: 500; color: var(--mute); font-variant-numeric: tabular-nums; }
+.nav .pip { width: 8px; height: 8px; margin: 0 5px; border-radius: 3px; background: var(--c); flex: none; }
+.rail-end { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .avatar { border-radius: 50%; }
 
 /* ---------- barra do celular ---------- */
 .dock { display: none; }
-.dock a, .dock button { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; height: 100%; font-size: 12px; font-weight: 600; color: var(--mute); text-decoration: none; }
-.dock [aria-current='page'] { color: var(--ink); font-weight: 700; }
-.dock .tile { transition: transform 0.16s; }
-.dock .dock-add .tile { border-radius: 15px; }
+.dock a, .dock button { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; height: 100%; font-size: 11px; font-weight: 500; color: var(--mute); text-decoration: none; }
+.dock [aria-current='page'] { color: var(--accent-text); font-weight: 600; }
+.dock-add > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 4px 12px color-mix(in oklab, var(--accent) 35%, transparent); transition: transform 0.16s; }
+.dock-add:active > span { transform: scale(0.94); }
+
+/* As telas de um mesmo grupo (Saúde, Metas, Seu dia), lado a lado no topo do celular. */
+.group-tabs { display: none; }
+/* Atalho para os Ajustes no topo do celular. */
+.me { display: none; }
 
 /* ---------- tela ---------- */
-.page { width: 100%; max-width: 1380px; margin: 0 auto; padding: 24px clamp(20px, 2.6vw, 38px) 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px 26px; align-content: start; outline: none; overflow-x: clip; }
-.page.two { grid-template-columns: minmax(0, 1fr) clamp(316px, 27%, 376px); }
+.page { width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px clamp(20px, 3vw, 40px) 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 24px; align-content: start; outline: none; overflow-x: clip; }
+.page.two { grid-template-columns: minmax(0, 1fr) clamp(300px, 28%, 360px); }
 .page-head { grid-column: 1 / -1; display: grid; gap: 4px; }
-.page-title { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 48px; }
+.page-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; }
 .page-title > .grow { flex-basis: 240px; }
-.page-title .mute { margin-top: 2px; }
-.back { margin-left: -4px; width: max-content; }
+.page-title .mute { margin-top: 3px; font-size: 14px; }
+.back { margin-left: -2px; width: max-content; color: var(--mute); }
+.back:hover { color: var(--ink); }
 .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; min-width: 0; }
 .side-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; position: sticky; top: 24px; }
-.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 36px; }
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 32px; }
 
-/* Menu só com os quadradinhos quando a janela é estreita. */
+/* Menu só com os ícones quando a janela é estreita. */
 @media (min-width: 900px) and (max-width: 1239px) {
-  .app { grid-template-columns: 68px minmax(0, 1fr); }
-  .rail { padding-inline: 10px; align-items: center; }
-  .rail .brand, .rail .nav { padding: 7px; width: auto; justify-content: center; }
-  .rail .brand span, .rail .nav > .grow, .rail .percent, .rail-title { display: none; }
+  .app { grid-template-columns: 64px minmax(0, 1fr); }
+  .rail { padding-inline: 10px; align-items: center; gap: 10px; }
+  .rail .brand { padding: 0 0 6px; }
+  .rail .nav { padding: 9px; width: auto; justify-content: center; }
+  .rail .brand span, .rail .nav > .grow, .rail .percent, .rail-title, .rail-projects { display: none; }
+  .rail-links + .rail-links { padding-top: 10px; border-top: 1px solid var(--line); }
   .nav { position: relative; }
-  .nav .badge { position: absolute; top: -3px; right: -5px; min-width: 20px; padding: 2px 5px; font-size: 12px; }
+  .nav .badge { position: absolute; top: -3px; right: -6px; min-width: 18px; padding: 0 5px; background: var(--accent); color: #fff; font-size: 11px; }
 }
 @media (max-width: 1099px) {
   .page.two { grid-template-columns: minmax(0, 1fr); }
-  .side-body { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+  .side-body { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 }
 @media (max-width: 899px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .rail { display: none; }
-  .page { padding: calc(16px + var(--safe-t)) 16px calc(104px + var(--safe-b)); gap: 18px; }
+  .page { padding: calc(14px + var(--safe-t)) 16px calc(100px + var(--safe-b)); gap: 16px; }
   .page-title > .tile + .grow { flex-basis: 130px; }
   .dock {
-    position: fixed; z-index: 20; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-    height: calc(70px + var(--safe-b)); padding: 0 6px var(--safe-b); background: var(--paper); box-shadow: 0 -1.5px 0 var(--line);
+    position: fixed; z-index: 20; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center;
+    height: calc(64px + var(--safe-b)); padding: 0 6px var(--safe-b); background: var(--paper); border-top: 1px solid var(--line);
   }
+  .group-tabs { grid-column: 1 / -1; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--soft); overflow-x: auto; scrollbar-width: none; }
+  .group-tabs a { flex: 1 0 auto; display: grid; place-items: center; min-height: 36px; padding: 4px 12px; border-radius: 7px; font-size: 13.5px; font-weight: 500; color: var(--mute); text-decoration: none; white-space: nowrap; }
+  .group-tabs a[aria-current='page'] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgb(var(--shade) / 0.12); }
+  .me { order: 1; display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; }
+  /* O atalho fica ao lado do título; os botões da tela descem para a linha de baixo. */
+  .page-actions { order: 2; }
+  .page-title:has(.me) > .grow { flex-basis: 0; }
+  .page-title:has(.me) > .page-actions { flex-basis: 100%; }
+  .hoje .page-title > .page-actions { order: 0; flex-basis: auto; }
 }
 
 /* ---------- primeiro acesso ---------- */
-.start { max-width: 1120px; margin: 0 auto; padding: calc(22px + var(--safe-t)) clamp(16px, 4vw, 40px) calc(48px + var(--safe-b)); display: grid; gap: clamp(20px, 5vh, 52px); align-content: start; outline: none; overflow-x: clip; }
+.start { max-width: 1120px; margin: 0 auto; padding: calc(22px + var(--safe-t)) clamp(16px, 4vw, 40px) calc(48px + var(--safe-b)); display: grid; gap: clamp(20px, 5vh, 48px); align-content: start; outline: none; overflow-x: clip; }
 .start-top { display: flex; align-items: center; justify-content: space-between; }
 .start-top .brand { padding: 0; }
 .start-body { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 56px; align-items: start; }
-.start-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
-.start-form .lead { margin-top: 6px; }
+.start-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.start-form .lead { margin-top: 6px; color: var(--mute); }
 .start-foot { margin-top: 4px; }
-.start-flame { justify-items: center; text-align: center; padding: 34px 26px 30px; position: sticky; top: 24px; }
+.start-flame { justify-items: center; text-align: center; padding: 32px 24px 28px; position: sticky; top: 24px; }
 .start-flame p + p { margin-top: 6px; }
 @media (max-width: 899px) {
   .start-body { grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -80,11 +100,11 @@
   .start-flame .small { display: none; }
 }
 
-/* Itens do menu "Mais" e do "Adicionar" no celular. */
-.more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.more > * { display: flex; align-items: center; gap: 11px; min-height: 58px; padding: 10px 12px; border-radius: 15px; background: var(--tint); font-weight: 650; line-height: 1.2; text-decoration: none; text-align: left; }
-.more > :hover { background: var(--tint-2); }
-.more > [aria-current='page'] { box-shadow: inset 0 0 0 2px var(--c); }
+/* Itens do "Adicionar" no celular e dos primeiros passos. */
+.more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.more > * { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); font-weight: 500; font-size: 14px; line-height: 1.25; text-decoration: none; text-align: left; transition: background 0.12s; }
+.more > :hover { background: var(--soft); }
+.more > [aria-current='page'] { border-color: var(--accent); }
 .guide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 
 /* Só aparece se os arquivos demorarem a chegar ou se algum falhar. */

@@ -159,6 +159,7 @@ Os testes rodam no navegador: [em português](https://augustoou.github.io/Habit/
 
 - [Preact](https://preactjs.com) (MIT) e [htm](https://github.com/developit/htm) (Apache 2.0), na pasta `vendor`.
 - [WebLLM](https://github.com/mlc-ai/web-llm), [Tesseract.js](https://github.com/naptha/tesseract.js), [PDF.js](https://mozilla.github.io/pdf.js/), o [SDK da Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) e o [SDK do Firebase](https://github.com/firebase/firebase-js-sdk) (Apache 2.0), carregados do jsDelivr e do gstatic só quando são usados.
-- Letras [Gabarito](https://github.com/naipefoundry/gabarito) e [Figtree](https://github.com/erikdkennedy/figtree) (OFL 1.1).
+- Letra [Geist](https://github.com/vercel/geist-font), da Vercel (OFL 1.1).
+- Ícones baseados no [Lucide](https://lucide.dev) (ISC).
 - Modelos: [Gemma](https://ai.google.dev/gemma/terms), [Llama 3.2](https://www.llama.com/llama3_2/license/) e [Qwen 2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Apache 2.0).
 - Alimentos: Tabela Brasileira de Composição de Alimentos (TACO, 4ª edição), NEPA/Unicamp, com complementos da USDA.

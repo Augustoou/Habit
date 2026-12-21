@@ -1,7 +1,7 @@
 // Faz o Habit abrir sem internet. Com conexão, os arquivos vêm sempre da rede, então publicar
 // uma mudança já basta para todos receberem. Sem conexão, vale a última cópia guardada.
 
-const CACHE = 'habit-v3';
+const CACHE = 'habit-v4';
 const LIBS = 'https://cdn.jsdelivr.net/';
 
 // Tudo o que precisa estar guardado logo na primeira visita. Arquivo novo entra aqui.
@@ -15,8 +15,7 @@ const FILES = [
   ...['body', 'dates', 'energy', 'flames', 'foods', 'plan', 'points', 'projects', 'schedule', 'sleep', 'streaks', 'workouts'].map((f) => `js/domain/${f}.js`),
   ...['Ajustes', 'AjustesIA', 'Comida', 'Conta', 'Conversa', 'Corpo', 'FoguinhoEditor', 'Foguinhos', 'Hoje', 'Importar', 'Inicio', 'ProjetoEditor', 'Projetos', 'Semana', 'Sono', 'Sos', 'Treinar', 'TreinoEditor', 'Treinos'].map((f) => `js/screens/${f}.js`),
   ...['account', 'backup', 'cloud', 'install', 'merge', 'record', 'reminders', 'sound'].map((f) => `js/services/${f}.js`),
-  `${LIBS}npm/@fontsource-variable/gabarito@5.3.1/files/gabarito-latin-wght-normal.woff2`,
-  `${LIBS}npm/@fontsource-variable/figtree@5.3.1/files/figtree-latin-wght-normal.woff2`,
+  `${LIBS}npm/@fontsource-variable/geist@5.3.1/files/geist-latin-wght-normal.woff2`,
 ];
 
 self.addEventListener('install', (event) => {

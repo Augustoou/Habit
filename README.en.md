@@ -160,6 +160,7 @@ The tests run in the browser: [in Portuguese](https://augustoou.github.io/Habit/
 
 - [Preact](https://preactjs.com) (MIT) and [htm](https://github.com/developit/htm) (Apache 2.0), in the `vendor` folder.
 - [WebLLM](https://github.com/mlc-ai/web-llm), [Tesseract.js](https://github.com/naptha/tesseract.js), [PDF.js](https://mozilla.github.io/pdf.js/), the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) and the [Firebase SDK](https://github.com/firebase/firebase-js-sdk) (Apache 2.0), loaded from jsDelivr and gstatic only when they're used.
-- [Gabarito](https://github.com/naipefoundry/gabarito) and [Figtree](https://github.com/erikdkennedy/figtree) typefaces (OFL 1.1).
+- [Geist](https://github.com/vercel/geist-font) typeface by Vercel (OFL 1.1).
+- Icons based on [Lucide](https://lucide.dev) (ISC).
 - Models: [Gemma](https://ai.google.dev/gemma/terms), [Llama 3.2](https://www.llama.com/llama3_2/license/) and [Qwen 2.5](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Apache 2.0).
 - Food values: the Brazilian Food Composition Table (TACO, 4th edition), NEPA/Unicamp, complemented by the USDA.

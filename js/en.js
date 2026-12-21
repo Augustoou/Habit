@@ -449,6 +449,8 @@ export default {
   'Cancelar': 'Cancel',
   '{0} por fazer': '{0} left to do',
   'Principal': 'Main',
+  'Seu dia': 'Your day',
+  'IA': 'AI',
   'Seus projetos': 'Your projects',
   'Tarefa': 'Task',
   'Projeto': 'Project',
