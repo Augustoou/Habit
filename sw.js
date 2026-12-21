@@ -1,7 +1,7 @@
 // Faz o Habit abrir sem internet. Com conexão, os arquivos vêm sempre da rede, então publicar
 // uma mudança já basta para todos receberem. Sem conexão, vale a última cópia guardada.
 
-const CACHE = 'habit-v2';
+const CACHE = 'habit-v3';
 const LIBS = 'https://cdn.jsdelivr.net/';
 
 // Tudo o que precisa estar guardado logo na primeira visita. Arquivo novo entra aqui.
@@ -21,7 +21,7 @@ const FILES = [
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then((cache) => Promise.allSettled(FILES.map((file) => cache.add(file)))));
+  event.waitUntil(caches.open(CACHE).then((cache) => Promise.allSettled(FILES.map((file) => cache.add(new Request(file, { cache: 'no-cache' }))))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -41,7 +41,9 @@ async function fresh(request) {
     const copy = await saved();
     if (copy) return copy;
   }
-  const network = fetch(request).then((response) => {
+  // Pergunta ao site se o arquivo mudou (sem mudança, a resposta é curtinha). Sem isso, o navegador
+  // reaproveita por 10 minutos a cópia que já tem e mistura arquivos de duas versões do Habit.
+  const network = (request.mode === 'navigate' ? fetch(request) : fetch(request, { cache: 'no-cache' })).then((response) => {
     if (response.ok && response.type === 'basic') cache.put(request.url.split(/[?#]/)[0], response.clone());
     return response;
   });
@@ -53,6 +55,17 @@ async function fresh(request) {
   trust = Date.now() + 30_000;
   network.catch(() => {});
   return (await saved()) || (request.mode === 'navigate' && await cache.match('./')) || network;
+}
+
+/**
+ * O GitHub Pages manda guardar cada arquivo por 10 minutos, e nesse tempo a página reaproveita a cópia
+ * sem passar por aqui, nem ao recarregar. A página recebe o arquivo marcado para conferir sempre.
+ */
+function recheck(response) {
+  if (!response || response.type !== 'basic') return response;
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 /** Bibliotecas e letras têm a versão no endereço e nunca mudam: baixou uma vez, está guardado. */
@@ -68,7 +81,7 @@ async function library(request) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
-  if (request.url.startsWith(self.registration.scope)) event.respondWith(fresh(request));
+  if (request.url.startsWith(self.registration.scope)) event.respondWith(fresh(request).then((response) => (request.mode === 'navigate' ? response : recheck(response))));
   else if (request.url.startsWith(LIBS)) event.respondWith(library(request));
 });
 

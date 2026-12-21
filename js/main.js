@@ -30,6 +30,18 @@ const SCREENS = {
 
 const loaded = {};
 
+// Com o site atualizado, a aba aberta ainda guarda na memória arquivos da versão anterior, e uma tela
+// nova pode pedir a eles algo que não têm. Recarregar uma vez traz tudo da mesma versão.
+const mixed = (e) => e instanceof SyntaxError || /export named|dynamically imported module|importing a module script/i.test(String(e?.message));
+function reloadOnce() {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('habit-recarga') || 0) < 60_000) return false;
+    sessionStorage.setItem('habit-recarga', String(Date.now()));
+  } catch { return false; }
+  location.reload();
+  return true;
+}
+
 function Broken({ error, retry }) {
   return html`<${Page} title="Esta tela não abriu">
     <div class="stack-s measure">
@@ -47,7 +59,7 @@ function Screen({ name, route }) {
 
   useEffect(() => {
     if (View) return;
-    SCREENS[name].load().then((module) => { loaded[name] = module.default; redraw(); }, setFailure);
+    SCREENS[name].load().then((module) => { loaded[name] = module.default; redraw(); }, (e) => { if (!(mixed(e) && reloadOnce())) setFailure(e); });
   }, [name]);
 
   if (error) return html`<${Broken} error=${error} retry=${reset} />`;
