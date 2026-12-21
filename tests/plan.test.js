@@ -120,3 +120,48 @@ test('plano do modelo: link inventado e foto inexistente são descartados', () =
 test('plano: gramas lidas torto pela foto', () => {
   equal(repairOcr('150 gq de frango, 200 gde batata, 30 g de aveia'), '150 g de frango, 200 g de batata, 30 g de aveia');
 });
+
+// Ficha de PDF com tabela: cada célula vira um pedaço da linha, separados por dois espaços.
+const HOME = `Como organizar a semana
+Três treinos por semana, alternando A e B, com pelo menos um dia de descanso entre eles.
+Exemplo: segunda, quarta e sexta.
+TREINO A — empurrar e pernas (~50 min)
+Bloco  Exercício  Rodadas × reps  Cadência  Descanso  Itens
+—  Aquecimento  6 movimentos  —  —  nenhum
+1  Flexão (degrau atual  3 × 6–12  3-1-1  75 s  chão ou o apoio do
+da escada)  seu degrau
+1  Remada invertida sob  3 × 8–12  3-1-1  75 s  mesa firme, toalha
+a mesa
+2  Elevação lateral  3 × 12–20  2-1-1  45 s  2 caneleiras de 2
+kg nos punhos
+TREINO B — puxar e braços (~55 min)
+1  Remada unilateral com  4 × 8–12 por  3-1-1  30 s  cama + mochila
+mochila  braço  com garrafas de
+2  Tríceps testa unilateral  3 × 10–15 por  2-1-1  30 s  tapete + halter
+deitado  braço  kg
+fim  Hollow hold  1 × 20–40 s  isometria  —  tapete
+A regra da dupla progressão
+É a única regra que você precisa lembrar:
+Exemplo prático com a flexão: você começa na mesa fazendo 4×6. Na semana seguinte
+4×7. Depois 4×8… quando chegar a 4×12 limpas, passa para o apoio na cama e recomeça
+confortavelmente a 3×12, use nesta ordem:
+3 meses  Flexão completa no chão 4 × 10 limpas · Remada
+invertida com pés no chão 3 × 12 · Búlgaro 3 × 15
+elevados 3 × 10 · Prancha 90 s`;
+
+test('plano: ficha de PDF em tabela, sem frase solta virando treino', () => {
+  const { sheets } = parsePlan(HOME);
+  equal(sheets.map((s) => [s.name, s.exercises.map((e) => [e.name, e.sets, e.reps, e.rest])]), [
+    ['Treino A — empurrar e pernas', [['Flexão (degrau atual da escada)', 3, '6-12', 75], ['Remada invertida sob a mesa', 3, '8-12', 75], ['Elevação lateral', 3, '12-20', 45]]],
+    ['Treino B — puxar e braços', [['Remada unilateral com mochila', 4, '8-12', 30], ['Tríceps testa unilateral', 3, '10-15', 30], ['Hollow hold', 1, '20-40 s', 60]]],
+  ]);
+});
+
+test('plano do modelo: treinos que revezam nos mesmos dias', () => {
+  const ex = { nome: 'Flexão', series: 3, repeticoes: '8-12', carga_kg: 0, descanso_s: 60, observacao: '', video: '', foto: 0 };
+  const raw = (revezar, c) => ({ revezar, fichas: [{ nome: 'Treino A', dias: [1, 3, 5], exercicios: [ex] }, { nome: 'Treino B', dias: [1, 3, 5], exercicios: [ex] }, { nome: 'Corrida', dias: c, exercicios: [ex] }] });
+  equal(cleanPlan(raw(true, [6])).sheets.map((s) => [s.name, Boolean(s.alternate)]), [['Treino A', true], ['Treino B', true], ['Corrida', false]]);
+  equal(cleanPlan(raw(false, [6])).sheets.map((s) => Boolean(s.alternate)), [false, false, false]);
+  const [shout] = cleanPlan({ fichas: [{ nome: 'TREINO A — empurrar', dias: [], exercicios: [{ ...ex, repeticoes: '6–12 por perna' }] }] }).sheets;
+  equal([shout.name, shout.exercises[0].reps], ['Treino A — empurrar', '6-12 por perna']);
+});

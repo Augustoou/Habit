@@ -149,7 +149,12 @@ function Review({ result, onBack }) {
 
 function Workouts({ sheets, index, setIndex, setSheets, asSaved }) {
   const sheet = sheets[index];
-  const change = (changes) => setSheets(sheets.map((s, i) => (i === index ? { ...s, ...changes } : s)));
+  const change = (changes) => setSheets(sheets.map((s, i) => {
+    if (i === index) return { ...s, ...changes };
+    // Revezar liga e desliga junto nas fichas que dividem algum dia com esta.
+    const shares = s.days.some((d) => (changes.days || sheet.days).includes(d));
+    return 'alternate' in changes && shares ? { ...s, alternate: changes.alternate } : s;
+  }));
   const drop = () => { setSheets(sheets.filter((_, i) => i !== index)); setIndex(0); };
   return html`<${Panel} plain=${true} icon="treinos" title="Treino" note=${tr('vai para Treinos')}>
     ${sheets.length > 1 && html`<div class="chips" role="group" aria-label="Fichas encontradas">${sheets.map((s, i) => html`<button class="chip" key=${i} aria-pressed=${String(i === index)} onClick=${() => setIndex(i)}>${s.name}</button>`)}</div>`}

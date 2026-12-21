@@ -1,7 +1,7 @@
 // O que acontece em cada dia. Junta três origens (tarefas, treinos e projetos)
 // numa lista única de "ocorrências", para a agenda e o limite diário usarem a mesma conta.
 
-import { addDays, toMinutes, today, weekday } from './dates.js';
+import { addDays, diffDays, toMinutes, today, weekday } from './dates.js';
 import { workoutMinutes } from './workouts.js';
 import { lang, tr } from '../i18n.js';
 
@@ -25,6 +25,46 @@ export function taskHappens(task, date) {
   return task.days?.length ? happens(task, date, task.days) : task.date === date;
 }
 
+// ---------- fichas que revezam ----------
+// Treino A e B na segunda, quarta e sexta: A, B, A numa semana e B, A, B na outra.
+// A vez de cada uma sai da conta dos dias de treino desde que o revezamento começou, então nada precisa ser guardado.
+
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || String(a.id).localeCompare(String(b.id));
+
+/** Dias da semana de `days` entre `from` (incluído) e `to` (excluído). Negativo quando `to` vem antes. */
+function countDays(from, to, days) {
+  const span = diffDays(from, to);
+  if (span < 0) return -countDays(to, from, days);
+  let count = Math.floor(span / 7) * days.size;
+  for (let i = span - (span % 7); i < span; i += 1) if (days.has(weekday(addDays(from, i)))) count += 1;
+  return count;
+}
+
+/** Outras fichas que caem em algum dos mesmos dias. São com elas que dá para revezar. */
+export const partners = (sheet, workouts) => workouts.filter((w) => w.id !== sheet.id && !w.archived && w.days?.some((d) => sheet.days?.includes(d)));
+
+/**
+ * A ficha cai neste dia? `plan` olha só o plano da semana, sem as datas de início e fim:
+ * serve para mostrar a semana inteira de uma ficha que começou hoje.
+ */
+export function workoutDue(workout, date, workouts, { plan = false } = {}) {
+  const day = weekday(date);
+  const on = (w) => !w.archived && w.days?.includes(day) && (plan || happens(w, date, w.days));
+  if (!on(workout)) return false;
+  if (!workout.alternate) return true;
+  const pool = workouts.filter((w) => w.alternate && w.id !== workout.id && on(w)).concat(workout).sort(byName);
+  if (pool.length < 2) return true;
+  const start = pool.map((w) => w.since || date).sort().at(-1);
+  const turn = countDays(start, date, new Set(pool.flatMap((w) => w.days))) % pool.length;
+  return pool[(turn + pool.length) % pool.length].id === workout.id;
+}
+
+/** Vezes por semana que a ficha acontece. Quem reveza divide cada dia com as parceiras. */
+export const timesPerWeek = (workout, workouts) => (workout.days || []).reduce((sum, day) => {
+  if (!workout.alternate) return sum + 1;
+  return sum + 1 / (1 + workouts.filter((w) => w.id !== workout.id && w.alternate && !w.archived && w.days?.includes(day)).length);
+}, 0);
+
 /** Todas as ocorrências de um dia, em ordem de horário. */
 export function occurrences(date, db) {
   const logs = new Map(db.taskLogs.filter((l) => l.date === date).map((l) => [l.id, l]));
@@ -47,7 +87,7 @@ export function occurrences(date, db) {
     if (workout.archived) continue;
     const key = `workout:${workout.id}`;
     const session = db.sessions.find((s) => s.workoutId === workout.id && s.date === date && s.finishedAt);
-    const scheduled = happens(workout, date, workout.days || []) && !logs.get(logId(key, date))?.skipped;
+    const scheduled = workoutDue(workout, date, db.workouts) && !logs.get(logId(key, date))?.skipped;
     // Treino feito fora do dia marcado também conta no dia em que foi feito.
     if (!scheduled && !session) continue;
     list.push({

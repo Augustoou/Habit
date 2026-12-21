@@ -5,7 +5,7 @@ import { Icon } from './Icon.js';
 
 /** Quadradinho com um ícone ou uma letra. Sem `color`, usa a cor de onde está. */
 export const Tile = ({ color, icon, letter, size = 28, class: extra }) => html`<span class=${cls('tile', extra)} data-c=${color} style=${`--s:${size}px`} aria-hidden="true">
-  ${icon ? html`<${Icon} name=${icon} size=${Math.round(size * 0.62)} />` : (letter || '?').slice(0, 1).toUpperCase()}
+  ${icon ? html`<${Icon} name=${icon} size=${Math.round(size * 0.62)} />` : /^\d+$/.test(letter) ? letter.slice(0, 2) : (letter || '?').slice(0, 1).toUpperCase()}
 </span>`;
 
 /** Bloco tingido de uma cor. `solid` pinta de cor cheia e `plain` deixa branco com contorno. */

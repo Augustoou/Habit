@@ -1,6 +1,6 @@
 import { emptyDb, equal, near, ok, test } from './harness.js';
 import * as D from '../js/domain/dates.js';
-import { nextDateFor, occurrences, parseTask, suggestStart } from '../js/domain/schedule.js';
+import { nextDateFor, occurrences, parseTask, suggestStart, timesPerWeek, workoutDue } from '../js/domain/schedule.js';
 import { capacity, checkFit, dayEnergy, nextFreeDay } from '../js/domain/energy.js';
 import { findExercise, parseWorkoutText, records, repsTarget, workoutMinutes } from '../js/domain/workouts.js';
 import { habitStatus, quitStatus, quitText } from '../js/domain/streaks.js';
@@ -123,6 +123,32 @@ test('limite: repetição confere cada dia da semana', () => {
 test('limite: editar uma tarefa não conta ela duas vezes', () => {
   const db = emptyDb({ tasks: [task({ date: now, minutes: 600 })] });
   ok(checkFit({ date: now, minutes: 600, effort: 'medio', excludeKey: 'task:t1' }, db, {}).ok);
+});
+
+test('agenda: treino A e B revezam nos mesmos dias', () => {
+  // 2026-12-21 é segunda. Semana 1: A, B, A. Semana 2: B, A, B.
+  const sheet = (id, name, extra) => ({ id, name, days: [1, 3, 5], since: '2026-12-20', alternate: true, effort: 'pesado', exercises: [{ name: 'Flexão', sets: 3, reps: '10', rest: 60 }], ...extra });
+  const workouts = [sheet('b', 'Treino B'), sheet('a', 'Treino A')];
+  const db = emptyDb({ workouts });
+  const dates = ['2026-12-21', '2026-12-23', '2026-12-25', '2026-12-28', '2026-12-30', '2027-01-01'];
+  equal(dates.map((d) => occurrences(d, db).map((o) => o.title).join()), ['Treino A', 'Treino B', 'Treino A', 'Treino B', 'Treino A', 'Treino B']);
+  equal(occurrences('2026-12-22', db).length, 0);
+  // No plano da semana, a ficha que começa depois também aparece, e a vez segue a mesma conta para trás.
+  equal(['2026-12-14', '2026-12-16', '2026-12-18'].map((d) => workouts.filter((w) => workoutDue(w, d, workouts, { plan: true })).map((w) => w.name).join()), ['Treino B', 'Treino A', 'Treino B']);
+  equal(workoutDue(workouts[0], '2026-12-18', workouts), false);
+  equal(workouts.map((w) => timesPerWeek(w, workouts)), [1.5, 1.5]);
+  // Sem revezar, as duas caem juntas.
+  const together = emptyDb({ workouts: workouts.map((w) => ({ ...w, alternate: false })) });
+  equal(occurrences('2026-12-21', together).length, 2);
+  equal(timesPerWeek({ ...workouts[0], alternate: false }, workouts), 3);
+});
+test('limite: ficha que reveza não soma com a parceira', () => {
+  const day = D.weekday(now);
+  const b = { id: 'b', name: 'Treino B', days: [day], since: '2000-01-01', alternate: true, effort: 'pesado', minutes: 400, exercises: [] };
+  const db = emptyDb({ workouts: [b] });
+  const a = { days: [day], minutes: 400, effort: 'pesado' };
+  ok(!checkFit({ ...a, excludeKey: null }, db, {}).ok, 'juntas não cabem');
+  ok(checkFit({ ...a, excludeKey: ['workout:b'] }, db, {}).ok, 'revezando cabe');
 });
 
 // ---------- treinos ----------

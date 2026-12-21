@@ -62,6 +62,8 @@ export const EXERCISES = [
   ['Abdominal', 'Abdômen', 'abdominal reto|abdominal supra|crunch'],
   ['Abdominal infra', 'Abdômen', 'infra|elevacao de pernas'],
   ['Prancha', 'Abdômen', 'prancha isometrica|plank'],
+  ['Dead bug', 'Abdômen', 'deadbug|inseto morto'],
+  ['Hollow hold', 'Abdômen', 'hollow|canoinha'],
   ['Abdominal na polia', 'Abdômen', 'abdominal polia|abdominal corda'],
   ['Esteira', 'Cardio', 'corrida|caminhada|esteira inclinada'],
   ['Bicicleta', 'Cardio', 'bike|ergometrica'],
@@ -215,13 +217,22 @@ const DAY_NAMES = /(?<![\p{L}])(?:domingo|dom|segunda|seg|ter[cç]a|ter|quarta|q
 
 /** "TREINO A - SEGUNDA E QUINTA" vira "Treino A"; os dias já ficam no campo próprio. */
 function sheetName(line, days) {
-  let name = line.replace(DAY_NAMES, '\u0001')
+  let name = line.replace(/\(\s*[~±≈]?\s*\d+\s*(?:min(?:utos)?|h|horas?)\s*\)/giu, ' ').replace(DAY_NAMES, '\u0001')
     .replace(/(?:[\s,;/&]*(?<![\p{L}])(?:[ea]|and|to)(?![\p{L}]))?[\s,;/&]*\u0001/giu, ' ')
     .replace(/\(\s*\)/g, ' ').replace(/^[\s:;,–—\-/|]+|[\s:;,–—\-/|]+$/g, '').replace(/^\((.+)\)$/, '$1').replace(/\s+/g, ' ').trim();
   if (!name) return tr`Treino de ${days.map((d) => WEEKDAYS[d]).join(tr(' e '))}`;
   if (name === name.toUpperCase()) name = name.toLowerCase().replace(/^((?:treino|ficha|s[eé]rie|dia|divis[aã]o|workout|day)\s+)([a-z])(?![\p{L}])/iu, (_, word, letter) => word + letter.toUpperCase());
+  // "TREINO A — empurrar e quadríceps": só a palavra do começo estava gritando.
+  else name = name.replace(/^(TREINO|FICHA|S[EÉ]RIE|DIA|DIVIS[AÃ]O|WORKOUT|DAY)(?=\s)/u, (word) => word[0] + word.slice(1).toLowerCase());
   return name[0].toUpperCase() + name.slice(1);
 }
+
+const opens = (text) => (text.match(/\(/g) || []).length - (text.match(/\)/g) || []).length;
+// Nome que termina em "sob", "com", "de"... continua na linha de baixo, como na célula de tabela que quebrou.
+const HANGING = /\s(?:sob|com|sem|de|do|da|dos|das|no|na|nos|nas|em|ao|aos|para|pra|e|ou|a|o|with|on|of|to|the|and|or|in|at)$/iu;
+const UNIT_START = /^(?:kg|kgs|lbs?|min|s|seg|reps?|x|cm)(?![\p{L}])/iu;
+// "3 meses  Flexão 4 × 10" é meta de prazo, não exercício.
+const DEADLINE = /^\d+\s*(?:dias?|semanas?|m[eê]s|meses|anos?|days?|weeks?|months?|years?)(?![\p{L}])/iu;
 
 /**
  * Lê uma ficha colada em texto (ou vinda do OCR) e devolve uma ou mais fichas.
@@ -231,6 +242,8 @@ export function parseWorkoutText(text) {
   const sheets = [];
   let current = null;
   let held = []; // vídeo que veio numa linha própria, antes do primeiro exercício
+  let hanging = null; // exercício cujo nome continua na próxima linha
+  let capitals = 0; // exercícios escritos com letra maiúscula no começo
   const open = (name, days = []) => {
     current = { name, days, exercises: [] };
     sheets.push(current);
@@ -238,7 +251,11 @@ export function parseWorkoutText(text) {
 
   for (const raw of text.split(/\r?\n/)) {
     const { text: bare, media } = takeMedia(raw);
-    const line = bare.replace(/[•●▪·*]+(?=\s|$)/g, ' ').replace(/^\s*(?:\d{1,2}\s*[.)º°-]\s+|[-–]\s+)/, '').replace(/\t/g, '  ').trim();
+    const line = bare.replace(/[•●▪·*]+(?=\s|$)/g, ' ').replace(/^\s*(?:\d{1,2}\s*[.)º°-]\s+|[-–]\s+)/, '').replace(/\t/g, '  ').trim()
+      // Número do bloco ou da bi-série na primeira coluna: "1  Flexão", "fim  Hollow hold", "A1 Supino".
+      .replace(/^(?:\d{1,2}|fim|extra|end|bloco\s*\d+|block\s*\d+)\s{2,}(?=\p{L})/iu, '').replace(/^[A-F][1-9]\s+(?=\p{L})/u, '');
+    const continued = hanging;
+    hanging = null;
     if (line.length < 3) {
       const last = current?.exercises.at(-1);
       if (last) addMedia(last, media); else held.push(...media.filter((m) => m.id));
@@ -249,8 +266,18 @@ export function parseWorkoutText(text) {
     const loadInfo = loadFrom(line);
     const match = SETS.map((regex) => loadInfo.text.match(regex)).find(Boolean);
     if (!match) {
+      const piece = line.split(/\s{2,}/)[0];
+      if (continued && /^\p{L}/u.test(piece) && !UNIT_START.test(piece) && piece.length <= 40) {
+        continued.name = `${continued.name} ${piece}`;
+        continued.group ||= findExercise(continued.name)?.group || '';
+        continue;
+      }
       const simple = plain(line);
-      const heading = /^(?:treino|ficha|dia|serie|workout|day|push|pull|legs|upper|lower|full body)\b/.test(simple) || /^[a-e]$|^[a-e] /.test(simple) || DAY_HINTS.some(([r]) => r.test(simple));
+      // "A - Peito" e "B) Costas" abrem ficha; "A mesa" e "É a única regra" são frases.
+      const letter = /^[A-Ea-e](?:\s*$|\s*[-–—:.)|])|^[A-E]\s+\p{Lu}/u.test(line);
+      // Parêntese fechando sem ter aberto, como em "Treino B) punho", é o resto de uma célula da tabela.
+      const heading = (/^(?:treino|ficha|dia|serie|workout|day|push|pull|legs|upper|lower|full body)\b/.test(simple) || letter || DAY_HINTS.some(([r]) => r.test(simple)))
+        && opens(line.replace(/^[A-Za-z\d]{1,2}\)/, '')) >= 0;
       if (heading && line.length <= 60) {
         const days = DAY_HINTS.filter(([r]) => r.test(simple)).map(([, d]) => d);
         open(sheetName(line, days), days);
@@ -272,9 +299,15 @@ export function parseWorkoutText(text) {
     const name = before?.length >= 3 ? before : after;
     if (!name || name.length < 3) continue;
     const known = findExercise(name);
+    // Frase que só cita séries ("quando chegar a 4×12, passe para...") e meta de prazo não são exercícios.
+    if (name.split(' ').length > 7 || DEADLINE.test(name)) continue;
+    // Começo minúsculo sem nome conhecido, numa ficha escrita com maiúscula, é resto da frase de cima.
+    if (/^\p{Ll}/u.test(name) && !known && capitals) continue;
+    if (/^\p{Lu}/u.test(name)) capitals += 1;
+    const hangs = HANGING.test(name) || opens(name) > 0;
     if (!current) open(tr('Treino importado'));
     current.exercises.push({
-      name: known && plain(name).split(' ').length <= 2 ? known.name : name[0].toUpperCase() + name.slice(1),
+      name: known && !hangs && plain(name).split(' ').length <= 2 ? known.name : name[0].toUpperCase() + name.slice(1),
       group: known?.group || '',
       sets,
       reps: match[2].replace(/\s*(-|–|a|to)\s*(?=\d)/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(),
@@ -284,6 +317,7 @@ export function parseWorkoutText(text) {
     });
     addMedia(current.exercises.at(-1), [...held, ...media]);
     held = [];
+    if (hangs) hanging = current.exercises.at(-1);
   }
   return sheets.filter((s) => s.exercises.length);
 }

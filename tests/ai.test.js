@@ -41,6 +41,11 @@ test('ficha: nome sem os dias da semana', () => {
   equal(['Segunda: peito e tríceps', 'SEXTA-FEIRA', 'Treino A (seg e qui)', 'QUARTA - PERNAS'].map(name), ['Peito e tríceps', 'Treino de sexta', 'Treino A', 'Pernas']);
 });
 
+test('ficha: frase com letra solta não abre ficha', () => {
+  const sheets = parseWorkoutText('A - Peito\nSupino 3x10\nA mesa\nCrucifixo 3x12\nÉ a única regra que você precisa lembrar:\nB) Costas\nRemada baixa 3x10');
+  equal(sheets.map((s) => [s.name, s.exercises.length]), [['A - Peito', 2], ['B) Costas', 1]]);
+});
+
 // ---------- JSON dos modelos ----------
 test('json: ignora raciocínio, cercas e texto em volta', () => {
   equal(parseJson('<think>hum {"x":1}</think>Claro!\n```json\n{"etapas":[{"nome":"A","horas":2},]}\n```'), { etapas: [{ nome: 'A', horas: 2 }] });

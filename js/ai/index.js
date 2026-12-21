@@ -12,7 +12,7 @@ import { tr } from '../i18n.js';
 import { db, device, profile, saveDevice } from '../store.js';
 import { estimateLocal, totalHours } from '../domain/projects.js';
 import { parsePlan } from '../domain/plan.js';
-import { plain } from '../domain/workouts.js';
+import { findExercise, plain } from '../domain/workouts.js';
 import { ageOf } from '../domain/body.js';
 import { AiError } from './errors.js';
 import { coachReply, isAboutData } from './coach.js';
@@ -169,9 +169,15 @@ function withMedia(sheets, byRules) {
   return sheets.map((s) => ({ ...s, exercises: s.exercises.map((e) => (e.media.length ? e : { ...e, media: found.find((f) => plain(f.name) === plain(e.name))?.media || [] })) }));
 }
 
-/** Fica com a leitura do modelo, menos na parte em que as regras acharam mais. */
+/** Exercícios das regras com nome conhecido. Frase solta do texto também vira "exercício" nas regras, mas raramente tem nome conhecido. */
+const known = (p) => p.sheets.reduce((total, s) => total + s.exercises.filter((e) => findExercise(e.name)).length, 0);
+
+/**
+ * Fica com a leitura do modelo: ele vê a ficha inteira e entende a tabela.
+ * As regras só ficam com o treino quando o modelo deixou de fora mais da metade do que elas reconheceram.
+ */
 const best = (ai, rules) => ({
-  sheets: count.sheets(ai) >= count.sheets(rules) ? withMedia(ai.sheets, rules.sheets) : rules.sheets,
+  sheets: count.sheets(ai) && count.sheets(ai) * 2 >= known(rules) ? withMedia(ai.sheets, rules.sheets) : rules.sheets,
   meals: ai.meals.length ? ai.meals : rules.meals,
   goals: { ...rules.goals, ...ai.goals },
 });

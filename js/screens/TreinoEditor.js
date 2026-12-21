@@ -13,7 +13,8 @@ import { Icon } from '../components/Icon.js';
 import { Panel, Tile } from '../components/Panel.js';
 import { LimitNote } from '../components/Limit.js';
 import { MediaField, MediaMarks } from '../components/Media.js';
-import { Chips, DayPicker, NumberField, Segmented, Select, Stepper, Text } from '../components/Form.js';
+import { Chips, DayPicker, NumberField, Segmented, Select, Stepper, Switch, Text } from '../components/Form.js';
+import { partners } from '../domain/schedule.js';
 
 /** 90 -> '1 min 30', 45 -> '45 s' */
 export function restText(seconds) {
@@ -82,14 +83,24 @@ export function ExerciseList({ items, onChange }) {
   </div>`;
 }
 
-export const fitOf = (sheet, others = []) => (sheet.days.length
-  ? checkFit({ days: sheet.days, minutes: workoutMinutes(sheet), effort: sheet.effort, excludeKey: sheet.id ? `workout:${sheet.id}` : null }, { ...db(), workouts: [...db().workouts, ...others] }, profile())
-  : { ok: true, problems: [], maxMinutes: Infinity });
+export function fitOf(sheet, others = []) {
+  if (!sheet.days.length) return { ok: true, problems: [], maxMinutes: Infinity };
+  const workouts = [...db().workouts, ...others];
+  // Quem reveza não soma no mesmo dia: a ficha entra no lugar da parceira.
+  const turns = sheet.alternate ? partners(sheet, workouts).map((w) => `workout:${w.id}`) : [];
+  return checkFit({ days: sheet.days, minutes: workoutMinutes(sheet), effort: sheet.effort, excludeKey: [...(sheet.id ? [`workout:${sheet.id}`] : []), ...turns] }, { ...db(), workouts }, profile());
+}
 
-export function SheetMeta({ sheet, onChange, others }) {
+/** "Treino B" ou "Treino B e Treino C". */
+const namesOf = (list) => list.map((w) => w.name.trim() || tr('a outra ficha')).join(tr(' e '));
+
+export function SheetMeta({ sheet, onChange, others = [] }) {
   const fit = fitOf(sheet, others);
+  const mates = sheet.days.length ? partners(sheet, [...db().workouts, ...others]) : [];
   return html`
     <${DayPicker} label="Dias em que você faz" value=${sheet.days} onChange=${(days) => onChange({ days })} hint=${sheet.days.length ? '' : tr('Sem dia marcado, a ficha fica guardada e você começa quando quiser.')} />
+    ${mates.length > 0 && html`<${Switch} label=${tr`Revezar com ${namesOf(mates)}`} checked=${Boolean(sheet.alternate)} onChange=${(alternate) => onChange({ alternate })}
+      hint=${sheet.alternate ? tr('Nos dias em comum, uma ficha de cada vez: A, B, A numa semana e B, A, B na outra.') : tr('Desligado, as fichas caem juntas nos dias em comum.')} />`}
     <${Text} label="Horário" type="time" value=${sheet.start} onChange=${(start) => onChange({ start })} />
     <${Segmented} label="Esforço" value=${sheet.effort} onChange=${(effort) => onChange({ effort })} options=${Object.entries(EFFORTS).map(([key, e]) => [key, e.label])} />
     <p>Pelas séries e descansos, leva cerca de <b>${duration(workoutMinutes(sheet))}</b>.</p>
@@ -103,6 +114,8 @@ export function Editor({ workout }) {
 
   const save = () => {
     const saved = put('workouts', { ...sheet, name: sheet.name.trim(), since: sheet.since || today() });
+    // Revezar é coisa de duas fichas: ligar numa liga nas parceiras dos mesmos dias.
+    if (saved.alternate) for (const w of partners(saved, db().workouts)) if (!w.alternate) patch('workouts', w.id, { alternate: true });
     toast(tr('Ficha salva'));
     go('treinos', saved.id);
   };

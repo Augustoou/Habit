@@ -17,10 +17,11 @@ const MIN_DAY = 120;
 
 export const costOf = (minutes, effort = 'medio') => minutes * EFFORTS[effort].weight;
 
-/** Energia já comprometida no dia. */
+/** Energia já comprometida no dia. `excludeKey` pode ser uma chave ou uma lista delas. */
 export function load(date, db, { excludeKey = null } = {}) {
+  const skip = [].concat(excludeKey ?? []);
   return occurrences(date, db)
-    .filter((o) => o.key !== excludeKey)
+    .filter((o) => !skip.includes(o.key))
     .reduce((sum, o) => sum + costOf(o.minutes, o.effort), 0);
 }
 

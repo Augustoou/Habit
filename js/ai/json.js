@@ -69,21 +69,27 @@ export function cleanPlan(raw, from) {
 export function cleanSheets(raw, from) {
   const list = Array.isArray(raw) ? raw : raw?.fichas || (raw?.exercicios ? [raw] : null);
   if (!Array.isArray(list)) return [];
-  return list.map((sheet, i) => ({
-    name: words(sheet?.nome, 60) || tr`Treino ${String.fromCharCode(65 + i)}`,
+  const sheets = list.map((sheet, i) => ({
+    // "TREINO A — empurrar" vira "Treino A — empurrar", como o leitor sem IA faz.
+    name: words(sheet?.nome, 60).replace(/^(TREINO|FICHA|S[EÉ]RIE|DIA|WORKOUT|DAY)(?=\s)/u, (w) => w[0] + w.slice(1).toLowerCase()) || tr`Treino ${String.fromCharCode(65 + i)}`,
     days: weekdays(sheet?.dias),
     exercises: (Array.isArray(sheet?.exercicios) ? sheet.exercicios : []).map((e) => {
       const name = words(e?.nome, 80);
       return {
         name, group: findExercise(name)?.group || guessGroup(name) || '',
         sets: Math.round(number(e?.series, 1, 12, 3)),
-        reps: words(e?.repeticoes, 20) || '10',
+        reps: words(e?.repeticoes, 20).replace(/(\d)\s*[–—]\s*(?=\d)/g, '$1-') || '10',
         load: number(e?.carga_kg, 0, 500, 0),
         rest: Math.round(number(e?.descanso_s, 0, 600, 60)),
         note: words(e?.observacao, 160), media: mediaOf(e, from),
       };
     }).filter((e) => e.name.length > 2),
   })).filter((s) => s.exercises.length);
+  // Treino A e B alternando nos mesmos dias: só reveza a ficha que divide algum dia com outra.
+  if (raw?.revezar === true) {
+    for (const s of sheets) if (sheets.some((o) => o !== s && o.days.some((d) => s.days.includes(d)))) s.alternate = true;
+  }
+  return sheets;
 }
 
 /** Alimentos que a tabela local não conhece, estimados por um modelo. */

@@ -5,8 +5,9 @@ import { db, get } from '../store.js';
 import { link } from '../router.js';
 import { MUSCLE_COLORS } from '../colors.js';
 import { lang, tr } from '../i18n.js';
-import { daysText, diffDays, duration, formatDate, relativeDay, today, WEEK_ORDER, WEEKDAYS, WEEKDAYS_SHORT, weekday, weekKeys } from '../domain/dates.js';
+import { addDays, daysText, diffDays, duration, formatDate, relativeDay, today, WEEK_ORDER, WEEKDAYS, WEEKDAYS_SHORT, weekday, weekKeys } from '../domain/dates.js';
 import { trainingRun } from '../domain/energy.js';
+import { partners, timesPerWeek, workoutDue } from '../domain/schedule.js';
 import { lastSets, records, sessionSets, sessionVolume, workoutMinutes } from '../domain/workouts.js';
 import { Page } from '../components/Shell.js';
 import { Empty, Panel, Tile } from '../components/Panel.js';
@@ -55,7 +56,10 @@ function List() {
     <section class="section">
       <h2 class="h2">Sua semana</h2>
       <ol class="week">${WEEK_ORDER.map((day, i) => {
-    const todays = list.filter((w) => w.days?.includes(day));
+    // O plano da semana inteira, mesmo para a ficha que começou hoje. Quem reveza aparece só no dia da vez.
+    // Dia que já passou antes de alguma ficha existir mostra a vez da semana que vem, não uma vez que nunca aconteceu.
+    const date = keys[i] < today() && list.some((w) => (w.since || '') > keys[i]) ? addDays(keys[i], 7) : keys[i];
+    const todays = list.filter((w) => workoutDue(w, date, list, { plan: true }));
     return html`<li key=${day} class=${cls(day === now && 'is-today')}>
         <span class="week-day" title=${WEEKDAYS[day]}>${WEEKDAYS_SHORT[day]}</span>
         ${todays.length ? html`<div class="stack-s grow">${todays.map((w) => {
@@ -77,13 +81,14 @@ function Today({ list }) {
   if (paused) {
     return html`<${Panel} solid=${true} icon="treinos" title=${paused.name} note="parado no meio"><p>O que você já fez está guardado.</p><div><a class="btn" href=${link('treinar', paused.workoutId)}>Continuar treino</a></div><//>`;
   }
-  const todays = list.filter((w) => w.days?.includes(now));
+  const todays = list.filter((w) => workoutDue(w, today(), list));
   const run = trainingRun(db());
   const rest = run >= 6 && html`<p>Você treinou ${run} dias seguidos. O músculo cresce no descanso, então um dia parado agora ajuda.</p>`;
   if (!todays.length) {
-    const next = [1, 2, 3, 4, 5, 6].map((n) => (now + n) % 7).find((day) => list.some((w) => w.days?.includes(day)));
-    if (next == null) return rest || null;
-    const titles = list.filter((w) => w.days?.includes(next)).map((w) => w.name).join(tr(' e '));
+    const date = [1, 2, 3, 4, 5, 6, 7].map((n) => addDays(today(), n)).find((d) => list.some((w) => workoutDue(w, d, list)));
+    if (date == null) return rest || null;
+    const next = weekday(date);
+    const titles = list.filter((w) => workoutDue(w, date, list)).map((w) => w.name).join(tr(' e '));
     return html`<${Panel} icon="treinos" title="Hoje é descanso"><p>O próximo treino é ${titles}, ${next === (now + 1) % 7 ? tr('amanhã') : lang === 'en' ? `on ${WEEKDAYS[next]}` : `${next % 6 ? 'na' : 'no'} ${WEEKDAYS[next]}`}.</p>${rest}<//>`;
   }
   return todays.map((w) => {
@@ -105,14 +110,14 @@ function History({ list }) {
   const keys = weekKeys(today());
   const week = sessions.filter((s) => keys.includes(s.date));
   const volume = week.reduce((sum, s) => sum + sessionVolume(s), 0);
-  const planned = Math.max(week.length, list.reduce((sum, w) => sum + (w.days?.length || 0), 0));
+  const planned = Math.max(week.length, Math.round(list.reduce((sum, w) => sum + timesPerWeek(w, list), 0)));
 
   return html`
     <${Panel} title="Esta semana" note=${tr`${week.length} de ${planned} ${planned === 1 ? tr('treino') : tr('treinos')}`}>
       <${SegBar} height=${20} label=${tr`${week.length} de ${planned} treinos feitos`} parts=${Array.from({ length: planned }, (_, i) => ({ key: i, size: 1, fill: i < week.length ? 1 : 0 }))} />
       <p>${volume ? tr`Você levantou ${num(volume)} kg no total.` : sessions.length ? tr('O primeiro treino da semana começa a contagem.') : tr('Os treinos concluídos aparecem aqui, com a carga total, os recordes e a evolução de cada exercício.')}</p>
     <//>
-    <${Panel} plain=${true} title="Séries por músculo na semana"><${Muscles} exercises=${list.flatMap((w) => w.exercises.map((e) => ({ ...e, sets: e.sets * (w.days?.length || 0) }))).filter((e) => e.sets)} /><//>
+    <${Panel} plain=${true} title="Séries por músculo na semana"><${Muscles} exercises=${list.flatMap((w) => w.exercises.map((e) => ({ ...e, sets: e.sets * timesPerWeek(w, list) }))).filter((e) => e.sets)} /><//>
     ${sessions.length > 0 && html`
       <${Progress} sessions=${sessions} />
       <${Panel} plain=${true} title="Últimos treinos">
@@ -149,8 +154,10 @@ function Progress({ sessions }) {
 /** Séries por grupo muscular, uma barra para cada um. */
 function Muscles({ exercises }) {
   const sets = {};
-  for (const e of exercises) sets[e.group || 'Outros'] = (sets[e.group || 'Outros'] || 0) + (e.sets || 0);
-  const rows = Object.entries(sets).sort((a, b) => b[1] - a[1]);
+  // Aquecimento prepara, não conta como série do músculo.
+  for (const e of exercises.filter((x) => !/^(?:aquecimento|warm[- ]?up)/i.test(x.name))) sets[e.group || 'Outros'] = (sets[e.group || 'Outros'] || 0) + (e.sets || 0);
+  // Ficha que reveza conta meia vez na semana: a soma pode quebrar, a tela mostra inteiro.
+  const rows = Object.entries(sets).map(([name, count]) => [name, Math.round(count)]).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]);
   return html`<ul class="muscles">${rows.map(([name, count]) => html`<li key=${name} data-c=${MUSCLE_COLORS[name] || 'cinza'}><span>${tr(name)}</span><${Bar} value=${(count / rows[0][1]) * 100} height=${14} label=${tr`${tr(name)}: ${count} séries`} /><b>${count}</b></li>`)}</ul>`;
 }
 
@@ -160,7 +167,9 @@ function Detail({ workout }) {
   const mine = finished().filter((s) => s.workoutId === workout.id);
   const count = mine.length;
   const volumes = [...mine].reverse().map((s) => ({ date: s.date, value: sessionVolume(s) })).filter((p) => p.value > 0);
-  const lead = tr`${workout.days?.length ? tr`Treino de ${daysText(workout.days).replace(/^de /, '')}${workout.start ? tr`, às ${workout.start}` : ''}. ` : ''}Leva cerca de ${duration(workoutMinutes(workout))}.${count ? tr` Você já fez ${count === 1 ? tr('uma vez') : tr`${count} vezes`}.` : ''}`;
+  const mates = workout.alternate && workout.days?.length ? partners(workout, db().workouts).filter((w) => w.alternate) : [];
+  const turn = mates.length ? ` ${tr`Reveza com ${mates.map((w) => w.name).join(tr(' e '))}: uma ficha de cada vez nos dias em comum.`}` : '';
+  const lead = tr`${workout.days?.length ? tr`Treino de ${daysText(workout.days).replace(/^de /, '')}${workout.start ? tr`, às ${workout.start}` : ''}. ` : ''}Leva cerca de ${duration(workoutMinutes(workout))}.${count ? tr` Você já fez ${count === 1 ? tr('uma vez') : tr`${count} vezes`}.` : ''}` + turn;
   return html`<${Page} title=${workout.name} icon=${icon} lead=${lead} back=${[link('treinos'), tr('Treinos')]} actions=${html`
       <a class="btn line" href=${link('treinos', workout.id, 'editar')}>Editar</a>
       <a class="btn" href=${link('treinar', workout.id)}><${Icon} name="tocar" size=${20} />Começar treino</a>`} side=${html`

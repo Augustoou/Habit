@@ -42,7 +42,7 @@ On a computer, just open the same address. In Chrome and Edge, the icon at the e
 
 - **Today**: write "read at 8pm for 30 min" and the task goes in with its time and duration. A colorful bar shows how much of the day is done.
 - **Daily limit**: Habit adds up the effort of your tasks and takes off school, work and bad nights of sleep. Past the limit, it suggests another day. That's the protection against burnout.
-- **Workouts**: routines for each day of the week, with sets, weights and a rest timer. Photos, your own videos and YouTube play inside the site. You can send your gym plan as a PDF, photo or text: exercises, pictures and YouTube links go to Workouts, meals and water to Food, and your goal to Body.
+- **Workouts**: routines for each day of the week, with sets, weights and a rest timer. Routines that share the same days can take turns (A, B, A one week and B, A, B the next). Photos, your own videos and YouTube play inside the site. You can send your gym plan as a PDF, photo or text: exercises, pictures and YouTube links go to Workouts, meals and water to Food, and your goal to Body.
 - **Projects**: say what you want to do, your experience and how many hours you have. The project becomes steps, with a percentage and an expected finish date.
 - **Streaks**: thirteen flames that change as the days go by. You decide what counts.
 - **Quitting an addiction**: the flame changes every month, and the "I'm about to give in" button opens support when the urge hits, with a timer, your own reasons and the AI.
